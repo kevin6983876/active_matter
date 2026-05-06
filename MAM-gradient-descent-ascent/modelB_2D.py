@@ -7,6 +7,8 @@ from scipy import sparse
 from scipy import fft as sp_fft
 from scipy.linalg import solve_banded
 import time
+import numba as nb
+from numba import njit, prange
 start_time = time.time()
 PI = math.pi
 ##############################
@@ -56,6 +58,59 @@ def build_rect_2d_laplacian(Nx, Ny, h):
 	else:
 		Lap2D = sparse.kron(Dx, Iy) + sparse.kron(Ix, Dy)
 		return Lap2D / (h**2)
+@njit(fastmath=True)
+def update_U_batch(A_banded, RHS_base, U_old, k2_flat, dtau_gamma_2, out):
+    """ U 變數：純上三角矩陣 (反向代入 Backward Substitution) """
+    Ncopy = RHS_base.shape[0]
+    Ly = RHS_base.shape[1]
+    
+    # prange 啟動多核心平行處理所有的 col
+    for col in prange(Ly):
+        stab_factor = dtau_gamma_2 * k2_flat[col]
+        
+        # 反向代入：從最後一個時間點 (Ncopy-1) 算回 0
+        for i in range(Ncopy - 1, -1, -1):
+            # 1. 組合 RHS (最後一點是邊界條件，不加穩定項)
+            if i == Ncopy - 1:
+                val = RHS_base[i, col]
+            else:
+                val = RHS_base[i, col] + stab_factor * U_old[i, col]
+            
+            # 2. 減去已經算出的未來時間點 (Upper diagonals)
+            if i + 1 < Ncopy:
+                val -= A_banded[col, 1, i + 1] * out[i + 1, col]
+            if i + 2 < Ncopy:
+                val -= A_banded[col, 0, i + 2] * out[i + 2, col]
+            
+            # 3. 除以主對角線
+            out[i, col] = val / A_banded[col, 2, i]
+
+@njit(fastmath=True)
+def update_V_batch(B_banded, RHS_base, V_old, k2_flat, dtau_gamma_2, out):
+    """ V 變數：純下三角矩陣 (正向代入 Forward Substitution) """
+    Ncopy = RHS_base.shape[0]
+    Ly = RHS_base.shape[1]
+    
+    for col in prange(Ly):
+        stab_factor = dtau_gamma_2 * k2_flat[col]
+        
+        # 正向代入：從時間點 0 算到 Ncopy-1
+        for i in range(Ncopy):
+            # 1. 組合 RHS (第 0 點是邊界條件，不加穩定項)
+            if i == 0:
+                val = RHS_base[i, col]
+            else:
+                val = RHS_base[i, col] + stab_factor * V_old[i, col]
+            
+            # 2. 減去已經算出的過去時間點 (Lower diagonals)
+            if i - 1 >= 0:
+                val -= B_banded[col, 1, i - 1] * out[i - 1, col]
+            if i - 2 >= 0:
+                val -= B_banded[col, 2, i - 2] * out[i - 2, col]
+            
+            # 3. 除以主對角線
+            out[i, col] = val / B_banded[col, 0, i]
+
 
 def apply_lap_2d(field):
     # 完全捨棄有限差分矩陣，改用絕對精準的傅立葉頻域計算 Laplacian
@@ -105,10 +160,10 @@ dnu = s[1]-s[0]
 aa = 2.   #noise amplitude
 
 
-upward = True # True if droplet to stripe, False if stripe to droplet
+upward = False # True if droplet to stripe, False if stripe to droplet
 previous_data = True
-path_reverse = False
-boundary_reverse = True
+path_reverse = True
+boundary_reverse = False
 threshold = 1000
 
 D     = 1
@@ -123,11 +178,14 @@ solRho = np.array([-1.0, 0.0, 1.0]) # rho-, rhos, rho+
 dtau = 0.1 
 
 iterations = 20000
-plotStep   = 200
+plotStep   = 10
 
 r = dtau/dnu
 resume_file = "checkpoints/modelB/checkpoint_local.npz"
-relaxed_file = 'checkpoints/modelB/relaxed_2d_6.npz'
+relaxed_file = 'checkpoints/modelB/relaxed.npz'
+initial_guess = 'checkpoints/modelB/checkpoint_b_2d_5_10.npz'
+relaxed_file_rho1 = 'checkpoints/modelB/relaxed_states_Ly100_Lx100_2.npz'
+relaxed_file_rho2 = 'checkpoints/modelB/relaxed_states_Ly100_Lx100_1.npz'
 print('conditions: Ly,Lx,Ncopy =', Ly,Lx,Ncopy, 'h =', h, 'D =', D, 'dtau =', dtau, 'iterations =', iterations, 'Tmax =', Tmax)
 # === IMEX 穩定化（對應 modified 的 k4、gamma）===
 gamma = 1.0   # 與 modified 相同，壓制高頻
@@ -182,13 +240,12 @@ for col in range(N_space):
 ########## ARRAY CREATION
 
 rho   = np.zeros((Ncopy,Ly,Lx), dtype=complex)
-
 theta = np.zeros((Ncopy,Ly,Lx), dtype=complex)
 
-U = np.zeros((Ncopy,Ly,Lx), dtype=complex)
-U_Fourier = np.zeros((Ncopy,Ly,Lx), dtype=complex)
+U = rho + theta
+V = rho - theta
 
-V = np.zeros((Ncopy,Ly,Lx), dtype=complex)
+U_Fourier = np.zeros((Ncopy,Ly,Lx), dtype=complex)
 V_Fourier = np.zeros((Ncopy,Ly,Lx), dtype=complex)
 
 U2_Fourier = np.zeros((Ncopy,Ly,Lx), dtype=complex)
@@ -250,6 +307,13 @@ if os.path.exists(relaxed_file):
 		rho1k = sp_fft.fft2(rho1)
 		rho2 = data['rho2']
 		rho2k = sp_fft.fft2(rho2)
+elif os.path.exists(relaxed_file_rho1):
+	data1 = np.load(relaxed_file_rho1)
+	data2 = np.load(relaxed_file_rho2)
+	rho1 = data1['rho1']
+	rho2 = data2['rho1']
+	rho1k = sp_fft.fft2(rho1)
+	rho2k = sp_fft.fft2(rho2)
 else:	
 	def relax_model_b_smart(rho_state, tol=1e-7, max_steps=500000, noise_amp=0.01):
 		rho_2d = rho_state.copy().real
@@ -368,8 +432,8 @@ extract_ratio = 1.0
 ######  Initial guess
 
 if previous_data == True:
-	if os.path.exists('checkpoints/modelB/checkpoint_b_2d_5_6.npz'):
-		data = np.load('checkpoints/modelB/checkpoint_b_2d_5_6.npz')
+	if os.path.exists(initial_guess):
+		data = np.load(initial_guess)
 		rho_old = data['rho']
 		theta_old = data['theta']
 		T_old = data['Tmax']
@@ -472,7 +536,7 @@ if os.path.exists(resume_file):
 	dtau = data['dtau']
 	upward = data['upward']
 	end_iterations = data['iterations']
-	plotStep = data['plotStep']
+	# plotStep = data['plotStep']
 	start_iter = end_iterations + 1
 else:
 	start_iter = 0
@@ -480,7 +544,10 @@ else:
 start_time = time.time()
 print("start_iter", start_iter)
 print("iterations", iterations)
+rho_0 = np.mean(rho1)
 for i in range(start_iter, iterations+1):
+	U[:] = rho + theta
+	V[:] = rho - theta
 	# ================= UPDATE U =================
 	# 1. 完整 reaction（含空間擴散 D*Lap）
 	lap_rho   = apply_lap_2d(rho)
@@ -514,6 +581,13 @@ for i in range(start_iter, iterations+1):
 	U[:] = sp_fft.ifft2(U2_Fourier, axes=(1, 2)).real
 	rho = 0.5 * (U + V)
 	theta = 0.5 * (U - V)
+	# 1. 計算每個時間點在整個 2D 空間 (Ly, Lx) 的平均值
+	# rho_mean_all_space 的形狀會是 (Ncopy, 1, 1)
+	rho_mean_all_space = np.mean(rho, axis=(1, 2), keepdims=True)
+
+	# 2. 執行減法並加回目標平均值 rho_0
+	# 廣播機制會自動將 (Ncopy, 1, 1) 擴展回 (Ncopy, Ly, Lx)
+	rho = rho - rho_mean_all_space + rho_0
 	rho[0] = rho1
 	rho[Ncopy-1] = rho2
 	theta[0] = 0.0 + 0j       # 穩態起點絕對沒有雜訊
@@ -546,6 +620,13 @@ for i in range(start_iter, iterations+1):
 	V[:] = sp_fft.ifft2(V2_Fourier, axes=(1, 2)).real
 	rho = 0.5 * (U + V)
 	theta = 0.5 * (U - V)
+	# 1. 計算每個時間點在整個 2D 空間 (Ly, Lx) 的平均值
+	# rho_mean_all_space 的形狀會是 (Ncopy, 1, 1)
+	rho_mean_all_space = np.mean(rho, axis=(1, 2), keepdims=True)
+
+	# 2. 執行減法並加回目標平均值 rho_0
+	# 廣播機制會自動將 (Ncopy, 1, 1) 擴展回 (Ncopy, Ly, Lx)
+	rho = rho - rho_mean_all_space + rho_0
 	rho[0] = rho1
 	rho[Ncopy-1] = rho2
 	theta[0] = 0.0 + 0j       # 穩態起點絕對沒有雜訊

@@ -54,8 +54,8 @@ def reparameterize_system(rho, theta):
     rho_flat = rho.real.reshape(N_t, -1)
     theta_flat = theta.real.reshape(N_t, -1)
 
-    rho_new = interp1d(s_old, rho_flat, axis=0, kind='linear')(s_new).reshape(rho.shape)
-    theta_new = interp1d(s_old, theta_flat, axis=0, kind='linear')(s_new).reshape(theta.shape)
+    rho_new = interp1d(s_old, rho_flat, axis=0, kind='cubic')(s_new).reshape(rho.shape)
+    theta_new = interp1d(s_old, theta_flat, axis=0, kind='cubic')(s_new).reshape(theta.shape)
     
     # 加回 0j 以配合後續的 FFT 運算型態
     return rho_new + 0j, theta_new + 0j
@@ -127,7 +127,7 @@ def compute_lambda_gmam(rho, dH_dtheta, H_path, ds):
 Lx = 1
 Ly = 50
 h  = 1
-Ncopy = 2000 
+Ncopy = 4000 
 Tmax = 600.
 
 
@@ -137,22 +137,22 @@ dnu = s[1]-s[0]
 aa = 2.   #noise amplitude
 
 
-upward = True # choose if path from -1 to +1 (upward), or the opposite
+upward = False # choose if path from -1 to +1 (upward), or the opposite
 previous_data = True
 reverse = False
 threshold = 1000
 
 D     = 5
-kappa = 0.1
+kappa = 0.26
 
 solRho = np.sort(np.roots([-1, kappa, 1, 0])) # rho-, rhos, rho+ 
 
 dtau = 0.02
 
 iterations = 40000
-plotStep   = 200
+plotStep   = 100
 resume_file = "checkpoints/checkpoint_local.npz"
-initial_guess = "checkpoints/checkpoint_gMAM2.npz"
+initial_guess = "checkpoints/checkpoint25.npz"
 r = dtau/dnu
 print('conditions: Ly,Lx,Ncopy =', Ly,Lx,Ncopy, 'h =', h, 'D =', D, 'kappa =', kappa, 'dtau =', dtau, 'iterations =', iterations, 'Tmax =', Tmax)
 
