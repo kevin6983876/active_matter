@@ -1,0 +1,6 @@
+\beamer@sectionintoc {1}{General Stochastic Framework}{2}{0}{1}
+\beamer@sectionintoc {2}{Conserved Dynamics (Model B)}{3}{0}{2}
+\beamer@sectionintoc {3}{Example}{7}{0}{3}
+\beamer@sectionintoc {4}{Example}{8}{0}{4}
+\beamer@sectionintoc {5}{Example}{9}{0}{5}
+\beamer@sectionintoc {6}{Verification}{10}{0}{6}

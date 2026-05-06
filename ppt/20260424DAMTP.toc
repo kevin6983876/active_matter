@@ -1,0 +1,13 @@
+\beamer@sectionintoc {1}{Outline}{2}{0}{1}
+\beamer@sectionintoc {2}{Minimum Action Method (MAM)}{3}{0}{2}
+\beamer@sectionintoc {3}{From SDE to Freidlin-Wentzell action}{6}{0}{3}
+\beamer@sectionintoc {4}{Minimization of action}{7}{0}{4}
+\beamer@sectionintoc {5}{Min-max of Lagrangian}{8}{0}{5}
+\beamer@sectionintoc {6}{Application to the modified Ginzburg--Landau model}{10}{0}{6}
+\beamer@sectionintoc {7}{Modified Ginzburg-Landau Model}{11}{0}{7}
+\beamer@sectionintoc {8}{Application to the Kourbane-Houssene et al. 2018 model}{18}{0}{8}
+\beamer@sectionintoc {9}{Thanks!}{27}{0}{9}
+\beamer@sectionintoc {10}{Appendix}{28}{0}{10}
+\beamer@sectionintoc {11}{Appendix A: Derivation of the Lagrangian from SDE}{29}{0}{11}
+\beamer@sectionintoc {12}{Appendix B: Derivation of Hamilton's equations}{30}{0}{12}
+\beamer@sectionintoc {13}{Appendix C: Gradient descent scheme}{32}{0}{13}
