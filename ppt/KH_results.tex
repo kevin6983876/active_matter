@@ -13,371 +13,122 @@
 
 \begin{document}
 
-\begin{frame}
-  \titlepage
-\end{frame}
-
-\begin{frame}{Kourbane-Houssene et al. 2018}
-  \begin{equation}
-    \dot\rho=\nabla^2\rho-Pe\,\nabla[m(1-\rho)]
-  \end{equation}
-  
-  \begin{equation}
-    \dot m=\nabla^2 m-Pe\,\nabla[\rho(1-\rho)]-2m
-  \end{equation}
-  \begin{itemize}
-  \item In 1D, $\nabla=\partial_y$, and $\nabla^2=\partial_y^2$.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Macroscopic fluctuation theory [Agranov et al. 2022]}
-  \begin{equation}
-    H=\int dy\; f(\rho,m,p_\rho,p_m)
-  \end{equation}
-  
-  \begin{equation}
-  \begin{aligned}
-    f&={}(\nabla p_\rho) \big(Pe \cdot m(1-\rho) - \nabla \rho\big)+ (\nabla p_m) \big( Pe \cdot \rho(1-\rho) -\nabla m  \big)\\
-     & + \begin{pmatrix} \nabla p_\rho \\ \nabla p_m \end{pmatrix}^T \underline{C} \begin{pmatrix} \nabla p_\rho \\ \nabla p_m \end{pmatrix} + 2\rho \sinh^2p_m-m\sinh 2 p_m
-  \end{aligned}
-  \end{equation}
-  with $C_{11}=\rho(1-\rho), C_{22}=\rho-m^2, C_{12}=C_{21}=m(1-\rho)$.
-\end{frame}
-
-\begin{frame}{Macroscopic fluctuation theory (continued)}
-  \begin{equation}
-    \frac{\delta H}{\delta p_\rho}=\dot\rho=-\partial_y\!\left[Pe\,m(1-\rho)-\rho'+2\left(C_{11}p_\rho'+C_{12}p_m'\right)\right].
-  \end{equation}
-  \begin{equation}
-    \begin{aligned}
-    \frac{\delta H}{\delta p_m} =\dot m= -\partial_y\!\left[ Pe\,\rho(1-\rho)-m' + 2(C_{12}p_\rho'+C_{22}p_m') \right]\\
-     + 2\rho \sinh(2p_m) - 2m \cosh(2p_m)
-    \end{aligned}
-  \end{equation}
-  \begin{equation}
-    \begin{aligned}
-    \frac{\delta H}{\delta \rho} =-\dot p_\rho= p_\rho'' - Pe \cdot m \, p_\rho' + Pe(1-2\rho)p_m' + (1-2\rho)(p_\rho')^2\\
-     - 2m \, p_\rho' p_m'+ (p_m')^2+2\sinh^2p_m
-    \end{aligned}
-  \end{equation}
-  \begin{equation}
-    \frac{\delta H}{\delta m} =-\dot p_m= p_m'' + Pe(1-\rho)p_\rho'  + 2(1-\rho)p_\rho' p_m'- 2m(p_m')^2- \sinh 2p_m
-  \end{equation}
-\end{frame}
-
-\begin{frame}{Characterise binodal and spinodal lines}
-  \begin{center}
-  \includegraphics[width=0.85\linewidth]{ppt/figures_KH/MIPS_Phase_Diagram.png}
-  \end{center}
-\end{frame}
-
-\begin{frame}{Example: $\rho_0=0.45$ (point 0,1,2,3,4 in the phase diagram)}
-  \textbf{Heterogeneous}
-  \vspace{-0.2cm}
-  \begin{center}
-  \includegraphics[width=0.75\linewidth]{ppt/figures_KH/figure5.png}
-  \end{center}
-  \vspace{-0.5cm}
-  \textbf{Homogeneous}
-  \vspace{-0.2cm}
-  \begin{center}
-  \includegraphics[width=0.75\linewidth]{ppt/figures_KH/figure6.png}
-  \end{center}
-\end{frame}
-
-\begin{frame}{Example: $\rho_0=0.55$ (point 5 in the phase diagram)}
-  \textbf{Heterogeneous}
-  \vspace{-0.2cm}
-  \begin{center}
-  \includegraphics[width=0.75\linewidth]{ppt/figures_KH/figure3.png}
-  \end{center}
-  \vspace{-0.5cm}
-  \textbf{Homogeneous}
-  \vspace{-0.2cm}
-  \begin{center}
-  \includegraphics[width=0.75\linewidth]{ppt/figures_KH/figure4.png}
-  \end{center}
-\end{frame}
-
-\begin{frame}{Multi-phases could exist: $\rho_0=0.45$ }
-  \begin{center}
-  \includegraphics[width=0.85\linewidth]{ppt/figures_KH/heterogeneous_multi_phases1.png}
-  \end{center}
-\end{frame}
-
-\begin{frame}{Instanton: $\rho_0=0.55$ (point 5 in the phase diagram)}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{ppt/figures_KH/figure2.png}
-        \medskip
-        Evaporation
-    \end{column}
-    \begin{column}{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{ppt/figures_KH/figure1.png}
-        \medskip
-        Nucleation
-    \end{column}
-    \end{columns}
-    \begin{itemize}
-    \item $\sigma$ is the normaliszed arc-length.
-    \end{itemize}
-\end{frame}
-
-% \begin{frame}{Some problem addressed}
-%   \begin{columns}[T]
-%     \begin{column}{0.48\textwidth}
-%         \centering
-%         \includegraphics[width=\textwidth]{ppt/figures_KH/figure7.png}
-%         \medskip
-%         Homo. $\rightarrow$ Hetero.
-%     \end{column}
-%     \begin{column}{0.48\textwidth}
-%         \centering
-%         \includegraphics[width=\textwidth]{ppt/figures_KH/figure7_1.png}
-%         \medskip
-%         Homo. $\rightarrow$ Hetero.
-%     \end{column}
-%     \end{columns}
+% \begin{frame}
+%   \titlepage
 % \end{frame}
 
-\begin{frame}{Numerical problem: negative H when phase transition happens}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{ppt/figures_KH/figure7_2.png}
-        \medskip
-        Nucleation
-    \end{column}
-    \begin{column}{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{ppt/figures_KH/figure7_3.png}
-        \medskip
-        Nucleation
-    \end{column}
-    \end{columns}
-\end{frame}
-
-\begin{frame}{The problem is solved by increasing the time resolution}
-  \begin{center}
-  \includegraphics[width=0.6\linewidth]{ppt/figures_KH/negative_H_solved.png}
-  \end{center}
-  \vspace{-0.2cm}
-  \begin{center}
-  \includegraphics[width=0.6\linewidth]{ppt/figures_KH/negative_H_solved2.png}
-  \end{center}
-\end{frame}
-
-\begin{frame}{Evaporation path: things become interesting}
-  \begin{itemize}
-    \item Topological sigularity
-    \item Size-dependent topology
-  \end{itemize}
-  % \begin{center}
-  % \includegraphics[width=0.8\linewidth]{ppt/figures_KH/Nx400_varyingNt.png}
-  % \end{center}
-  % \vspace{-0.2cm}
-  % \begin{center}
-  % \includegraphics[width=0.6\linewidth]{ppt/figures_KH/negative_H_solved2.png}
-  % \end{center}
-\end{frame}
-
-\section{Topological sigularity}
-\begin{frame}{Topological sigularity converges when $\Delta t \rightarrow 0$}
-  \begin{center}
-  \includegraphics[width=0.95\linewidth]{ppt/figures_KH/heatmap_singularity.png}
-  \end{center}  
-  \vspace{-0.2cm}
-  \begin{center}
-  \includegraphics[width=0.95\linewidth]{ppt/figures_KH/Nx400_varyingNt.png}
-  \end{center}
-\end{frame}
-
-\begin{frame}{Topological sigularity converges when $h \rightarrow 0$}
-  \begin{center}
-  \includegraphics[width=0.9\linewidth]{ppt/figures_KH/Nx400_varying_h.png}
-  \end{center}  
-  % \vspace{-0.2cm}
-  % \begin{center}
-  % \includegraphics[width=0.9\linewidth]{ppt/figures_KH/Nx400_varyingNt.png}
-  % \end{center}
-\end{frame}
-
-\begin{frame}{Changing $\Delta T$}
-  \begin{center}
-  \includegraphics[width=0.9\linewidth]{ppt/figures_KH/heatmap_singularityDeltaT.png}
-  \end{center}
-  \vspace{-0.2cm}
-  \begin{center}
-  \includegraphics[width=0.9\linewidth]{ppt/figures_KH/Nx400_varyingDeltaT.png}
-  \end{center}  
-\end{frame}
-
-\begin{frame}{Finding the true action}
-  \begin{block}{Claim}
-      $S_{MAM} + \Delta H \rightarrow S_{geom}$ (the pure geometric action). As $T_{\max} \to \infty$, $S_{geom} \rightarrow S_{true}$. ($\Delta H$: numerical integral of $\mathcal{H}$ in space and time)
-  \end{block}
-  \textbf{Proof}
-  \begin{itemize}
-    \item In the continuous limit, $S \equiv \int_{0}^{T}dt\int dx \mathcal{L}(q, \dot{q}) $, where $q = (\rho,m)$.
-    \item In the Hamiltonian formalism, $S \equiv \int_{0}^{T}dt\int dx \big(p\dot{q}- \mathcal{H}(p, q) \big)$, where $p = \frac{\partial \mathcal{L}}{\partial \dot{q}}$.
-    \item Given the deterministic equation is an autonomous system, the optimal path must obey $\frac{d}{dt}\int dx\mathcal{H}=0\Rightarrow H(t)\equiv\int dx\mathcal{H} = E$
-    \item For a finite-time system ($T_{\max}<\infty$), E>0.
-    \item $\therefore S_{cl} = \int dx\int p^{cl}dq^{cl} (\equiv S_{geom}) - E T_{\max}$, where $(p^{cl},q^{cl}), S_{cl},$ specify the optimal path and its action.
-    \item Because the optimal path changes with $T_{\max}$, $S_{geom}$ is not strictly constant. However, as $T_{\max} \to \infty$, $E \to 0$, and $S_{geom} \to S_{true}$ (the true quasipotential barrier).
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Proof of the claim: discretize the action}
-  \begin{itemize}
-    \item In MAM, we discretize action $S_{MAM} = h\sum_{i=1}^{N_t}\sum_{k=1}^{N_x} \mathcal{L}_d(q_k(t_i), \frac{\Delta q_k(t_i)}{\Delta t_i}) \Delta t_i$, where $\mathcal{L}_d$ is the discrete Lagrangian, $h$ is the grid size.
-    \item Using Legendre transformation to obtain Hamiltonian
-    \begin{equation}
-      \mathcal{H}_k^i \equiv p_k(t_i) \left( \frac{\Delta q_k(t_i)}{\Delta t_i} \right) - \mathcal{L}_d(q_k(t_i), q_{k+1}(t_i)),
-    \label{eq:Hamiltonian_definition}
-    \end{equation} 
-    where $p_k(t_i) \equiv \frac{\partial \mathcal{L}_d}{\partial \left( \frac{\Delta q_k(t_i)}{\Delta t_i} \right)}$
-    \item Eq.~\ref{eq:Hamiltonian_definition} becomes $\mathcal{H}_k^i \Delta t_i = p_k^i \Delta q_k^i - \mathcal{L}_{d,k}^i \Delta t_i\Rightarrow \sum_{i,k} \mathcal{L}_{d,k}^i \Delta t_i = \sum_{i,k} p_k^i \Delta q_k^i - \sum_{i,k} \mathcal{H}_k^i \Delta t_i$
-    $\Rightarrow S_{MAM}=h\sum_{i,k} p_k^i \Delta q_k^i- h\sum_{i,k} \mathcal{H}_k^i \Delta t_i\equiv h\sum_{i,k} p_k^i \Delta q_k^i-\Delta H$
-    \item Hence,  
-    \begin{equation}
-      S_{MAM}+\Delta H = h\sum_{i,k} p_k^i \Delta q_k^i \xrightarrow[\Delta t,h\rightarrow 0]{} S_{geom}(T_{\max}) \qed
-      \label{eq:action_disc}
-    \end{equation}
-  \end{itemize}
-\end{frame}
-
-% \begin{frame}{Analyzing the singularity}
-%   \begin{center}
-%   \includegraphics[width=1.0\linewidth]{ppt/figures_KH/zoom_in_example.png}
-%   \end{center}  
+% \begin{frame}{Kourbane-Houssene et al. 2018}
+%   \begin{equation}
+%     \dot\rho=\nabla^2\rho-Pe\,\nabla[m(1-\rho)]
+%   \end{equation}
+  
+%   \begin{equation}
+%     \dot m=\nabla^2 m-Pe\,\nabla[\rho(1-\rho)]-2m
+%   \end{equation}
 %   \begin{itemize}
-%     \item Domain breaking at $x_0$ ($=10$ in this case).
-%     \item From spatial symmetry, $m_i(x_0)=m_f(x_0)=0$.
-%     \item $\rho_i(x_0)=\rho^H_{\text{binodal}}$. Assume $\rho_f(x_0)=\bar{\rho}=0.55$
-%     \item $S_{true}=S_{bulk}+S_{neck}$
-
-%     \end{itemize}
+%   \item In 1D, $\nabla=\partial_y$, and $\nabla^2=\partial_y^2$.
+%   \end{itemize}
 % \end{frame}
 
-\begin{frame}{Size-dependent topology}
+% \begin{frame}{Macroscopic fluctuation theory [Agranov et al. 2022]}
+%   \begin{equation}
+%     H=\int dy\; f(\rho,m,p_\rho,p_m)
+%   \end{equation}
+  
+%   \begin{equation}
+%   \begin{aligned}
+%     f&={}(\nabla p_\rho) \big(Pe \cdot m(1-\rho) - \nabla \rho\big)+ (\nabla p_m) \big( Pe \cdot \rho(1-\rho) -\nabla m  \big)\\
+%      & + \begin{pmatrix} \nabla p_\rho \\ \nabla p_m \end{pmatrix}^T \underline{C} \begin{pmatrix} \nabla p_\rho \\ \nabla p_m \end{pmatrix} + 2\rho \sinh^2p_m-m\sinh 2 p_m
+%   \end{aligned}
+%   \end{equation}
+%   with $C_{11}=\rho(1-\rho), C_{22}=\rho-m^2, C_{12}=C_{21}=m(1-\rho)$.
+% \end{frame}
+
+% \begin{frame}{Macroscopic fluctuation theory (continued)}
+%   \begin{equation}
+%     \frac{\delta H}{\delta p_\rho}=\dot\rho=-\partial_y\!\left[Pe\,m(1-\rho)-\rho'+2\left(C_{11}p_\rho'+C_{12}p_m'\right)\right].
+%   \end{equation}
+%   \begin{equation}
+%     \begin{aligned}
+%     \frac{\delta H}{\delta p_m} =\dot m= -\partial_y\!\left[ Pe\,\rho(1-\rho)-m' + 2(C_{12}p_\rho'+C_{22}p_m') \right]\\
+%      + 2\rho \sinh(2p_m) - 2m \cosh(2p_m)
+%     \end{aligned}
+%   \end{equation}
+%   \begin{equation}
+%     \begin{aligned}
+%     \frac{\delta H}{\delta \rho} =-\dot p_\rho= p_\rho'' - Pe \cdot m \, p_\rho' + Pe(1-2\rho)p_m' + (1-2\rho)(p_\rho')^2\\
+%      - 2m \, p_\rho' p_m'+ (p_m')^2+2\sinh^2p_m
+%     \end{aligned}
+%   \end{equation}
+%   \begin{equation}
+%     \frac{\delta H}{\delta m} =-\dot p_m= p_m'' + Pe(1-\rho)p_\rho'  + 2(1-\rho)p_\rho' p_m'- 2m(p_m')^2- \sinh 2p_m
+%   \end{equation}
+% \end{frame}
+
+\begin{frame}{Microscopic model and hydrodynamic phase diagram}
+  \begin{center}
+  \includegraphics[width=0.85\linewidth]{ppt/figures_KH/model.png}
+  
+  [Agranov et al. 2022, Kourbane-Houssene et al. 2018]
+  \end{center}
+  \begin{center}
+  \includegraphics[width=0.9\linewidth]{ppt/figures_KH/MIPS_Phase_Diagram.png}
+  \end{center}
+  
+\end{frame}
+
+
+\begin{frame}{Instanton}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \textbf{$L_1$}
-      \begin{center}
-        \includegraphics[width=\linewidth]{ppt/figures_KH/size_Lx10.png}
-      \end{center}
-      \textbf{$L_2$}
-      \begin{center}
-        \includegraphics[width=\linewidth]{ppt/figures_KH/size_Lx22.5.png}
-      \end{center}
+        \centering
+        \includegraphics[width=\textwidth]{ppt/figures_KH/upward_Lx1_Ly300_N3200h0.05Pe6.0_rho_00.55.png}
+        % \includegraphics[width=\textwidth]{ppt/figures_KH/nucleation_Pe6.0_rho0.55_L600.png}
+        \medskip
+        Nucleation
     \end{column}
     \begin{column}{0.48\textwidth}
-      \textbf{$L_3$}
-      \begin{center}
-        \includegraphics[width=\linewidth]{ppt/figures_KH/size_Lx32.5_1.png}
-      \end{center}
-      \textbf{$L_4$}
-      \begin{center}
-        \includegraphics[width=\linewidth]{ppt/figures_KH/size_Lx45.png}
-      \end{center}
-      % \vspace{-0.7cm}
-      % \begin{center}
-      %   \includegraphics[width=0.8\linewidth]{ppt/figures_KH/size_Lx25.png}
-      % \end{center}
-      % \vspace{-0.7cm}
-      % \begin{center}
-      %   \includegraphics[width=0.8\linewidth]{ppt/figures_KH/size_Lx27.5.png}
-      % \end{center}
+      \centering
+        \includegraphics[width=\textwidth]{ppt/figures_KH/upward_Lx1_Ly300_N1000h0.05Pe6.0_rho_00.55.png}
+        % \includegraphics[width=\textwidth]{ppt/figures_KH/evaporation_Pe6.0_rho0.55_L600.png}
+        % \includegraphics[width=\textwidth]{ppt/figures_KH/evaporation_Pe6.0_rho0.55_L650.png}
+        % \includegraphics[width=\textwidth]{ppt/figures_KH/evaporation_Pe6.0_rho0.55_L850.png}
+        \medskip
+        Evaporation  
+      \begin{itemize}
+      \item $s$ is the normaliszed arc-length.
+      \end{itemize}
     \end{column}
+
   \end{columns}
+    
 \end{frame}
 
-\begin{frame}{Action}
-  \begin{center}
-  \includegraphics[width=0.95\linewidth]{ppt/figures_KH/size_dependent_action.png}
-  \end{center}
-\end{frame}
-
-% \begin{frame}{Analyzing the singularity}
-%     $S_{true}=S_{bulk}+S_{neck}=S_{MAM}-\Delta H=S_{MAM,bulk}+S_{MAM,neck}-\Delta H$
-
-%     $\Rightarrow \Delta H=S_{MAM,neck}-S_{neck}\approx W_{neck} \times \int \Big( p_{MAM}(\rho) - p_{theory}(\rho) \Big) d\rho $
-% \end{frame}
-\begin{frame}{Analyzing the Singularity: Topological Discontinuity}
-  \begin{center}
-  \includegraphics[width=0.8\linewidth]{ppt/figures_KH/zoom_in_example.png}
-  \end{center}  
-  \begin{itemize}
-    \item \textbf{Topological Phase Transition:} Domain breaking occurs at $x_0 = 10$.
-    \item \textbf{State Variables:} From spatial symmetry, $m_i(x_0)=m_f(x_0)=0$.
-    \item \textbf{Density Jump:} $\rho_i(x_0) \approx 1.0 \rightarrow \rho_f(x_0) = \bar{\rho} = 0.55$. 
-    \item \textbf{Energy Penalty:} The pinch-off event creates two new interfaces, introducing an intrinsic \textbf{interfacial energy cost} governed by $\kappa \int (\nabla \rho)^2 dx$.
-
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Origin of $\Delta H$: Interfacial Energy}
-    % 核心公式
-    \begin{equation}
-        \Delta H = S_{MAM,neck}-S_{neck}= \kappa \int (\nabla \rho)^2 dx \propto \int (\partial_y \rho)^2 dy \sim \left( \frac{\Delta \rho}{W_{core}} \right)^2 \cdot W_{core} = \frac{(\Delta \rho)^2}{W_{core}} 
-    \end{equation}
+\begin{frame}{Nucleation}
+  \begin{columns}[T]
+    \begin{column}{0.7\textwidth}
+      \centering
+        \includegraphics[width=\textwidth]{ppt/figures_KH/nucleation_size.png}
+    \end{column}
+    % \begin{column}{0.4\textwidth}
+      
+    % \end{column}
+    \end{columns}
 
 \end{frame}
 
-\begin{frame}{Varying $T_{max}$: $\rho_0=0.55$ (point 5 in the phase diagram)}
-  \begin{center}
-  \includegraphics[width=0.8\linewidth]{ppt/figures_KH/T_max_vs_L_ho_he.png}
-  \end{center}
-  \vspace{-0.2cm}
-  \begin{center}
-  Homo. $\rightarrow$ Hetero.
-    \includegraphics[width=0.4\linewidth]{ppt/figures_KH/T_max_vs_S.png}
-  \end{center}
+\begin{frame}{Evaporation}
+  \begin{columns}[T]
+    \begin{column}{0.7\textwidth}
+      \centering
+        \includegraphics[width=\textwidth]{ppt/figures_KH/evaporation_size.png}
+    \end{column}
+    % \begin{column}{0.4\textwidth}
+      
+      
+    % \end{column}
+    \end{columns}
+
 \end{frame}
-
-\begin{frame}{Varying $h$: $\rho_0=0.55$ (point 5 in the phase diagram)}
-  Hetero. $\rightarrow$ Homo.
-  \begin{center}
-  \includegraphics[width=0.8\linewidth]{ppt/figures_KH/h_vs_L_he_ho.png}
-  \end{center}
-  \begin{itemize}
-  \item Varying grid size won't affect the results.
-  \end{itemize}
-\end{frame}
-
-% \begin{frame}{Results: increase $N_x$ from 400 to 800}
-%   \begin{center}
-%   \includegraphics[width=0.48\linewidth]{ppt/figures_KH/figure2.png}
-%   \includegraphics[width=0.48\linewidth]{ppt/figures_KH/figure7.png}
-%   \end{center}
-% \end{frame}
-
-% \begin{frame}{Hamiltonian hard to converge when $N_x$ is increased}
-%   \begin{center}
-%   \includegraphics[width=0.48\linewidth]{ppt/figures_KH/figure7.png}
-%   \includegraphics[width=0.48\linewidth]{ppt/figures_KH/figure8.png}
-%   \end{center}
-% \end{frame}
-
-% \begin{frame}{Why action is small?}
-%   The system is currently at $\rho_0 = 0.55$, which is extremely
-%    close to the spinodal boundary ($\rho_{low} \approx 0.564$).
-%    When a system is near its stability limit, the "energy barrier" 
-%    preventing phase separation becomes very shallow.
-%    Only a tiny fluctuation is required to trigger the transition, 
-%    leading to a very small numerical value for the Action.
-
-%    Next steps: testing with $\rho_0=0.45$ (point 0,1,2,3,4 in 
-%    the phase diagram) which is further from the spinodal boundary.
-% \end{frame}
-
-% \begin{frame}{When $\rho_0=0.45$, non-trivial models are obtained}
-%   \begin{center}
-%   \includegraphics[width=0.48\linewidth]{ppt/figures_KH/figure9.png}
-%   \includegraphics[width=0.48\linewidth]{ppt/figures_KH/figure10.png}
-%   \end{center}
-% \end{frame}
 
 \end{document}

@@ -198,7 +198,7 @@ def code_start_note(file_name):
 ##############################
 
 Lx = 1
-Ly = 350
+Ly = 450
 h  = 0.05
 Ncopy = 400
 Tmax = 500.
@@ -217,69 +217,24 @@ boundary_reverse = False
 threshold = 1000
 
 rho_0 = 0.55
-dtau = 0.1 
+dtau = 0.1
 extract_ratio = 1.0
-pad_ratio = 0.05
+pad_ratio = 0.0
 pad_early_time = True
 
-iterations = 8000
-plotStep   = 100
+iterations = 80000
+plotStep   = 1000
 # old_ref_peak_idx_1 = 640
 # old_ref_peak_idx_2 = 1480
-# ref_peak_idx_1 = 80
-# ref_peak_idx_2 = 250
+ref_peak_idx_1 = 102
+ref_peak_idx_2 = 192
 # ref_peak_idx_3 = 420
-# def _top2_peak_indices_from_lagrangian(lag_arr, ref_peak_idx_1=None, ref_peak_idx_2=None):
-#     """
-#     輸入: lag_arr (shape: [Ncopy,], e.g. Lagrangian_KH_1D(...).real)
-#     輸出:
-#       peak1: 第一高點
-#       peak2: 第二高點（嚴格在第一高點之後）
-#       lag:   原始實數訊號
-#     """
-#     lag = np.asarray(lag_arr).real
-#     Nt = lag.shape[0]
-#     # 至少需要 interior 點
-#     if Nt < 3:
-#         idx = 0
-#         return idx, idx, lag
-#     # --- 第一峰 ---
-#     # 若有 ref_peak_idx_1，維持你原本「在 ref1 附近找」的策略
-#     if ref_peak_idx_1 is not None:
-#         s1 = max(1, int(ref_peak_idx_1 // 2))
-#         e1 = min(Nt - 1, int(ref_peak_idx_1 * 2))
-#         if e1 <= s1:
-#             s1, e1 = 1, Nt - 1
-#         seg1 = lag[s1:e1]   # end-exclusive, 已避開 Nt-1
-#         peak1 = int(np.argmax(seg1) + s1) if seg1.size > 0 else int(np.argmax(lag[1:-1]) + 1)
-#     else:
-#         # 前半段找第一峰
-#         peak1 = int(np.argmax(lag[1:Nt//4]) + 1)
-#     # --- 第二峰（嚴格在第一峰之後）---
-#     # 若有 ref_peak_idx_2，維持你原本「在 ref2 附近找」的策略，但要保證 > peak1
-#     if ref_peak_idx_2 is not None:
-#         s2 = max(peak1 + 1, max(1, int(ref_peak_idx_2 - 10)))
-#         e2 = min(Nt - 1, int(ref_peak_idx_2 + 10))  # 不含 Nt-1
-#     else:
-#         # 嚴格在第一峰之後，直到 Nt-2
-#         s2 = min(peak1 + 100, Nt - 2)
-#         e2 = Nt - 1
-#     seg2 = lag[s2:e2]
-#     if seg2.size > 0:
-#         peak2 = int(np.argmax(seg2) + s2)
-#     else:
-#         # 保底
-#         peak2 = Nt - 2
-#         if peak2 <= peak1:
-#             peak2 = peak1
-#     return peak1, peak2, lag
-def _top3_peak_indices_from_lagrangian(lag_arr, ref_peak_idx_1=None, ref_peak_idx_2=None, ref_peak_idx_3=None):
+def _top1_peak_indices_from_lagrangian(lag_arr, ref_peak_idx_1=None):
     """
     輸入: lag_arr (shape: [Ncopy,], e.g. Lagrangian_KH_1D(...).real)
     輸出:
       peak1: 第一高點
       peak2: 第二高點（嚴格在第一高點之後）
-      peak3: 第三高點（嚴格在第二高點之後）
       lag:   原始實數訊號
     """
     lag = np.asarray(lag_arr).real
@@ -287,9 +242,8 @@ def _top3_peak_indices_from_lagrangian(lag_arr, ref_peak_idx_1=None, ref_peak_id
     # 至少需要 interior 點
     if Nt < 3:
         idx = 0
-        return idx, idx, idx, lag
+        return idx, idx, lag
     # --- 第一峰 ---
-    # 若有 ref_peak_idx_1，維持你原本「在 ref1 附近找」的策略
     if ref_peak_idx_1 is not None:
         s1 = max(1, int(ref_peak_idx_1 // 2))
         e1 = min(Nt - 1, int(ref_peak_idx_1 * 2))
@@ -298,8 +252,34 @@ def _top3_peak_indices_from_lagrangian(lag_arr, ref_peak_idx_1=None, ref_peak_id
         seg1 = lag[s1:e1]   # end-exclusive, 已避開 Nt-1
         peak1 = int(np.argmax(seg1) + s1) if seg1.size > 0 else int(np.argmax(lag[1:-1]) + 1)
     else:
-        # 前四分之一段找第一峰
-        peak1 = int(np.argmax(lag[1:Nt//4]) + 1)
+        # 前半段找第一峰
+        peak1 = int(np.argmax(lag[1:Nt//2]) + 1)
+    return peak1, lag
+def _top2_peak_indices_from_lagrangian(lag_arr, ref_peak_idx_1=None, ref_peak_idx_2=None):
+    """
+    輸入: lag_arr (shape: [Ncopy,], e.g. Lagrangian_KH_1D(...).real)
+    輸出:
+      peak1: 第一高點
+      peak2: 第二高點（嚴格在第一高點之後）
+      lag:   原始實數訊號
+    """
+    lag = np.asarray(lag_arr).real
+    Nt = lag.shape[0]
+    # 至少需要 interior 點
+    if Nt < 3:
+        idx = 0
+        return idx, idx, lag
+    # --- 第一峰 ---
+    if ref_peak_idx_1 is not None:
+        s1 = max(1, int(ref_peak_idx_1 // 2))
+        e1 = min(Nt - 1, int(ref_peak_idx_1 * 2))
+        if e1 <= s1:
+            s1, e1 = 1, Nt - 1
+        seg1 = lag[s1:e1]   # end-exclusive, 已避開 Nt-1
+        peak1 = int(np.argmax(seg1) + s1) if seg1.size > 0 else int(np.argmax(lag[1:-1]) + 1)
+    else:
+        # 前半段找第一峰
+        peak1 = int(np.argmax(lag[1:Nt//2]) + 1)
     # --- 第二峰（嚴格在第一峰之後）---
     # 若有 ref_peak_idx_2，維持你原本「在 ref2 附近找」的策略，但要保證 > peak1
     if ref_peak_idx_2 is not None:
@@ -307,7 +287,7 @@ def _top3_peak_indices_from_lagrangian(lag_arr, ref_peak_idx_1=None, ref_peak_id
         e2 = min(Nt - 1, int(ref_peak_idx_2 + 10))  # 不含 Nt-1
     else:
         # 嚴格在第一峰之後，直到 Nt-2
-        s2 = min(peak1 + 100, Nt//2)
+        s2 = min(peak1 + 50, Nt - 2)
         e2 = Nt - 1
     seg2 = lag[s2:e2]
     if seg2.size > 0:
@@ -317,23 +297,7 @@ def _top3_peak_indices_from_lagrangian(lag_arr, ref_peak_idx_1=None, ref_peak_id
         peak2 = Nt - 2
         if peak2 <= peak1:
             peak2 = peak1
-    # --- 第三峰（嚴格在第二峰之後）---
-    if ref_peak_idx_3 is not None:
-        s3 = max(peak2 + 1, max(1, int(ref_peak_idx_3 - 50)))
-        e3 = min(Nt - 1, int(ref_peak_idx_3 + 50))  # 不含 Nt-1
-    else:
-        # 嚴格在第二峰之後，直到 Nt-2
-        s3 = min(peak2 + 100, Nt//2)
-        e3 = Nt - 1
-    seg3 = lag[s3:e3]
-    if seg3.size > 0:
-        peak3 = int(np.argmax(seg3) + s3)
-    else:
-        # 保底
-        peak3 = Nt - 2
-        if peak3 <= peak2:
-            peak3 = peak2
-    return peak1, peak2, peak3, lag
+    return peak1, peak2, lag
 # theoreticla spinodal points
 high =3/4+1/4*np.sqrt(1-16/Pe**2)
 low =3/4-1/4*np.sqrt(1-16/Pe**2)
@@ -341,9 +305,9 @@ print('theoretical spinodal points: high =', high, 'low =', low)
 r = dtau/dnu
 resume_file = "KHcheckpoints/checkpoint.npz"
 relaxed_file = 'KHcheckpoints/relaxed.npz'
-initial_guess = 'KHcheckpoints/instanton_Pe6_0.55_evaporation/checkpoint1_6.npz'
-relaxed_file_rho1 = 'KHcheckpoints/relaxation_Pe6_0.55/relaxed_states_Pe6.0_31.npz'
-relaxed_file_rho2 = 'KHcheckpoints/relaxation_Pe6_0.55/relaxed_states_Pe6.0_30.npz'
+initial_guess = 'KHcheckpoints/instanton_Pe6_0.55_evaporation/checkpoint1_4_11.npz'
+relaxed_file_rho1 = 'KHcheckpoints/relaxation_Pe6_0.55/relaxed_states_Pe6.0_37.npz'
+relaxed_file_rho2 = 'KHcheckpoints/relaxation_Pe6_0.55/relaxed_states_Pe6.0_36.npz'
 print('conditions: Ly,Lx,Ncopy =', Ly,Lx,Ncopy, 'h =', h, 'Pe =', Pe, 'dtau =', dtau, 'iterations =', iterations, 'Tmax =', Tmax)
 # === IMEX 穩定化（對應 modified 的 k4、gamma）===
 gamma = 1.5   # 與 modified 相同，壓制高頻
@@ -452,12 +416,15 @@ if os.path.exists(relaxed_file):
         m1k = sp_fft.fft2(m1)
         m2k = sp_fft.fft2(m2)
 elif os.path.exists(relaxed_file_rho1):
+    print("loading relaxed states from", relaxed_file_rho1, "and", relaxed_file_rho2)
     data1 = np.load(relaxed_file_rho1)
     data2 = np.load(relaxed_file_rho2)
     rho1 = data1['rho1']
     rho2 = data2['rho1']
+    rho2 = np.roll(rho2, shift=Ly//8, axis=0)
     m1 = data1['m1']
     m2 = data2['m1']
+    m2 = np.roll(m2, shift=Ly//8, axis=0)
     rho1k = sp_fft.fft2(rho1)
     rho2k = sp_fft.fft2(rho2)
     m1k = sp_fft.fft2(m1)
@@ -621,64 +588,28 @@ def _resize_time_axis_complex(arr, target_len, order=1):
         tail = np.repeat(out[-1:, :, :], pad, axis=0)
         out = np.concatenate([out, tail], axis=0)
     return out
-# def _align_peak_with_zoom(arr, src_idx, dst_idx):
-#     """
-#     把 arr 的「變化峰值」從 src_idx 對齊到 dst_idx。
-#     做法：以峰值為分界，左右兩段各自用 ndimage.zoom 重採樣。
-#     """
-#     Nt = arr.shape[0]
-#     if src_idx == dst_idx:
-#         return arr
-#     # 邊界情況保底
-#     src_idx = int(np.clip(src_idx, 1, Nt - 2))
-#     dst_idx = int(np.clip(dst_idx, 1, Nt - 2))
-#     left_src  = arr[:src_idx + 1]      # [0 ... src_idx]
-#     right_src = arr[src_idx:]          # [src_idx ... Nt-1]
-#     left_tgt_len  = dst_idx + 1
-#     right_tgt_len = Nt - dst_idx
-#     left_new  = _resize_time_axis_complex(left_src,  left_tgt_len,  order=1)
-#     right_new = _resize_time_axis_complex(right_src, right_tgt_len, order=1)
-#     out = np.zeros_like(arr)
-#     out[:left_tgt_len] = left_new
-#     out[dst_idx:]      = right_new
-#     return out
-# def _align_two_peaks_with_zoom(arr, src_i1, src_i2, dst_i1, dst_i2):
-#     """
-#     三段式時間重採樣，讓兩個峰同時對齊:
-#       [0..src_i1]       -> [0..dst_i1]
-#       [src_i1..src_i2]  -> [dst_i1..dst_i2]
-#       [src_i2..Nt-1]    -> [dst_i2..Nt-1]
-#     """
-#     Nt = arr.shape[0]
-#     # 夾住範圍，避免碰端點
-#     src_i1 = int(np.clip(src_i1, 1, Nt - 3))
-#     src_i2 = int(np.clip(src_i2, src_i1 + 1, Nt - 2))
-#     dst_i1 = int(np.clip(dst_i1, 1, Nt - 3))
-#     dst_i2 = int(np.clip(dst_i2, dst_i1 + 1, Nt - 2))
-#     # 若本來就對齊，直接回傳
-#     if (src_i1 == dst_i1) and (src_i2 == dst_i2):
-#         return arr
-#     # 三段來源
-#     seg1 = arr[:src_i1 + 1]      # [0 .. src_i1]
-#     seg2 = arr[src_i1:src_i2 + 1]# [src_i1 .. src_i2]
-#     seg3 = arr[src_i2:]          # [src_i2 .. Nt-1]
-#     # 三段目標長度
-#     len1 = dst_i1 + 1
-#     len2 = dst_i2 - dst_i1 + 1
-#     len3 = Nt - dst_i2
-#     seg1_new = _resize_time_axis_complex(seg1, len1, order=1)
-#     seg2_new = _resize_time_axis_complex(seg2, len2, order=1)
-#     seg3_new = _resize_time_axis_complex(seg3, len3, order=1)
-#     out = np.zeros_like(arr)
-#     # 先放第一段
-#     out[:len1] = seg1_new
-#     # 第二段與第一段共享一個錨點，跳過 seg2_new[0]
-#     out[dst_i1:dst_i2 + 1] = seg2_new
-#     # 第三段與第二段共享一個錨點，直接覆蓋即可（錨點一致）
-#     out[dst_i2:] = seg3_new
-#     return out
-
-def _align_three_peaks_with_zoom(arr, src_i1, src_i2, src_i3, dst_i1, dst_i2, dst_i3):
+def _align_one_peak_with_zoom(arr, src_idx, dst_idx):
+    """
+    把 arr 的「變化峰值」從 src_idx 對齊到 dst_idx。
+    做法：以峰值為分界，左右兩段各自用 ndimage.zoom 重採樣。
+    """
+    Nt = arr.shape[0]
+    if src_idx == dst_idx:
+        return arr
+    # 邊界情況保底
+    src_idx = int(np.clip(src_idx, 1, Nt - 2))
+    dst_idx = int(np.clip(dst_idx, 1, Nt - 2))
+    left_src  = arr[:src_idx + 1]      # [0 ... src_idx]
+    right_src = arr[src_idx:]          # [src_idx ... Nt-1]
+    left_tgt_len  = dst_idx + 1
+    right_tgt_len = Nt - dst_idx
+    left_new  = _resize_time_axis_complex(left_src,  left_tgt_len,  order=1)
+    right_new = _resize_time_axis_complex(right_src, right_tgt_len, order=1)
+    out = np.zeros_like(arr)
+    out[:left_tgt_len] = left_new
+    out[dst_idx:]      = right_new
+    return out
+def _align_two_peaks_with_zoom(arr, src_i1, src_i2, dst_i1, dst_i2):
     """
     三段式時間重採樣，讓兩個峰同時對齊:
       [0..src_i1]       -> [0..dst_i1]
@@ -689,37 +620,73 @@ def _align_three_peaks_with_zoom(arr, src_i1, src_i2, src_i3, dst_i1, dst_i2, ds
     # 夾住範圍，避免碰端點
     src_i1 = int(np.clip(src_i1, 1, Nt - 3))
     src_i2 = int(np.clip(src_i2, src_i1 + 1, Nt - 2))
-    src_i3 = int(np.clip(src_i3, src_i2 + 1, Nt - 2))
     dst_i1 = int(np.clip(dst_i1, 1, Nt - 3))
     dst_i2 = int(np.clip(dst_i2, dst_i1 + 1, Nt - 2))
-    dst_i3 = int(np.clip(dst_i3, dst_i2 + 1, Nt - 2))
     # 若本來就對齊，直接回傳
-    if (src_i1 == dst_i1) and (src_i2 == dst_i2) and (src_i3 == dst_i3):
+    if (src_i1 == dst_i1) and (src_i2 == dst_i2):
         return arr
-    # 四段來源
+    # 三段來源
     seg1 = arr[:src_i1 + 1]      # [0 .. src_i1]
     seg2 = arr[src_i1:src_i2 + 1]# [src_i1 .. src_i2]
-    seg3 = arr[src_i2:src_i3 + 1]# [src_i2 .. src_i3]
-    seg4 = arr[src_i3:]          # [src_i3 .. Nt-1]
-    # 四段目標長度
+    seg3 = arr[src_i2:]          # [src_i2 .. Nt-1]
+    # 三段目標長度
     len1 = dst_i1 + 1
     len2 = dst_i2 - dst_i1 + 1
-    len3 = dst_i3 - dst_i2 + 1
-    len4 = Nt - dst_i3
+    len3 = Nt - dst_i2
     seg1_new = _resize_time_axis_complex(seg1, len1, order=1)
     seg2_new = _resize_time_axis_complex(seg2, len2, order=1)
     seg3_new = _resize_time_axis_complex(seg3, len3, order=1)
-    seg4_new = _resize_time_axis_complex(seg4, len4, order=1)
     out = np.zeros_like(arr)
     # 先放第一段
     out[:len1] = seg1_new
     # 第二段與第一段共享一個錨點，跳過 seg2_new[0]
     out[dst_i1:dst_i2 + 1] = seg2_new
-    # 第三段與第二段共享一個錨點，跳過 seg3_new[0]
-    out[dst_i2:dst_i3 + 1] = seg3_new
-    # 第四段與第三段共享一個錨點，直接覆蓋即可
-    out[dst_i3:] = seg4_new
+    # 第三段與第二段共享一個錨點，直接覆蓋即可（錨點一致）
+    out[dst_i2:] = seg3_new
     return out
+
+# def _align_three_peaks_with_zoom(arr, src_i1, src_i2, src_i3, dst_i1, dst_i2, dst_i3):
+#     """
+#     三段式時間重採樣，讓兩個峰同時對齊:
+#       [0..src_i1]       -> [0..dst_i1]
+#       [src_i1..src_i2]  -> [dst_i1..dst_i2]
+#       [src_i2..Nt-1]    -> [dst_i2..Nt-1]
+#     """
+#     Nt = arr.shape[0]
+#     # 夾住範圍，避免碰端點
+#     src_i1 = int(np.clip(src_i1, 1, Nt - 3))
+#     src_i2 = int(np.clip(src_i2, src_i1 + 1, Nt - 2))
+#     src_i3 = int(np.clip(src_i3, src_i2 + 1, Nt - 2))
+#     dst_i1 = int(np.clip(dst_i1, 1, Nt - 3))
+#     dst_i2 = int(np.clip(dst_i2, dst_i1 + 1, Nt - 2))
+#     dst_i3 = int(np.clip(dst_i3, dst_i2 + 1, Nt - 2))
+#     # 若本來就對齊，直接回傳
+#     if (src_i1 == dst_i1) and (src_i2 == dst_i2) and (src_i3 == dst_i3):
+#         return arr
+#     # 四段來源
+#     seg1 = arr[:src_i1 + 1]      # [0 .. src_i1]
+#     seg2 = arr[src_i1:src_i2 + 1]# [src_i1 .. src_i2]
+#     seg3 = arr[src_i2:src_i3 + 1]# [src_i2 .. src_i3]
+#     seg4 = arr[src_i3:]          # [src_i3 .. Nt-1]
+#     # 四段目標長度
+#     len1 = dst_i1 + 1
+#     len2 = dst_i2 - dst_i1 + 1
+#     len3 = dst_i3 - dst_i2 + 1
+#     len4 = Nt - dst_i3
+#     seg1_new = _resize_time_axis_complex(seg1, len1, order=1)
+#     seg2_new = _resize_time_axis_complex(seg2, len2, order=1)
+#     seg3_new = _resize_time_axis_complex(seg3, len3, order=1)
+#     seg4_new = _resize_time_axis_complex(seg4, len4, order=1)
+#     out = np.zeros_like(arr)
+#     # 先放第一段
+#     out[:len1] = seg1_new
+#     # 第二段與第一段共享一個錨點，跳過 seg2_new[0]
+#     out[dst_i1:dst_i2 + 1] = seg2_new
+#     # 第三段與第二段共享一個錨點，跳過 seg3_new[0]
+#     out[dst_i2:dst_i3 + 1] = seg3_new
+#     # 第四段與第三段共享一個錨點，直接覆蓋即可
+#     out[dst_i3:] = seg4_new
+#     return out
 
 # # 找到空間中點
 # half_y = Ly // 2
@@ -756,9 +723,34 @@ m_1d = m.reshape(Ncopy, -1)
 pr_1d = p_rho.reshape(Ncopy, -1)
 pm_1d = p_m.reshape(Ncopy, -1)
 Lag = Lagrangian_KH_1D(Pe, ds, rho_1d, m_1d, pr_1d, pm_1d).real
+# find index of when (m_1d.real[:,Ly//2+1]) turn from positive to negative
+# for i in range(Ncopy):
+#     if (m_1d.real[:,Ly//2+1])[i] > 0 and (m_1d.real[:,Ly//2+1])[i+1] < 0:
+#         ref_peak_idx_2 = i
+#         break
+# print("ref_peak_idx_2", ref_peak_idx_2)
 # old_ref_peak_idx_1, old_ref_peak_idx_2, old_ref_peak_idx_3, ref_activity = _top3_peak_indices_from_lagrangian(Lag)
 # print(f"[align] reference peak#1 = {old_ref_peak_idx_1}, peak#2 = {old_ref_peak_idx_2}, peak#3 = {old_ref_peak_idx_3}")
+# old_ref_peak_idx_1, ref_activity = _top1_peak_indices_from_lagrangian(Lag)
 # print(f"[align] reference peak index = {old_ref_peak_idx_1}")
+old_ref_peak_idx_1, old_ref_peak_idx_2, ref_activity = _top2_peak_indices_from_lagrangian(Lag)
+print(f"[align] reference peak1 index = {old_ref_peak_idx_1}, peak2 index {old_ref_peak_idx_2}")
+rho_mean_y = np.mean(rho, axis=1, keepdims=True)
+rho_mean_list = np.mean(rho.real, axis=1, keepdims=True).tolist()
+print("rho_mean_list", min(rho_mean_list), max(rho_mean_list))
+rho = rho - rho_mean_y + rho_0
+m_mean_y = np.mean(m, axis=1, keepdims=True)
+m_mean_list = np.mean(m.real, axis=1, keepdims=True).tolist()
+print("m_mean_list", min(m_mean_list), max(m_mean_list))
+m = m - m_mean_y
+p_rho_mean_y = np.mean(p_rho, axis=1, keepdims=True)
+p_rho_mean_list = np.mean(p_rho.real, axis=1, keepdims=True).tolist()
+print("p_rho_mean_list", min(p_rho_mean_list), max(p_rho_mean_list))
+p_rho = p_rho - p_rho_mean_y
+p_m_mean_y = np.mean(p_m, axis=1, keepdims=True)
+p_m_mean_list = np.mean(p_m.real, axis=1, keepdims=True).tolist()
+print("p_m_mean_list", min(p_m_mean_list), max(p_m_mean_list))
+p_m = p_m - p_m_mean_y
 for i in range(start_iter, iterations+1):
     U_rho[:] = rho + p_rho
     U_m[:] = m + p_m
@@ -809,12 +801,13 @@ for i in range(start_iter, iterations+1):
 
     # δH/δρ
     dH_drho = lap_pr- Pe * m_safe * pr_prime+ Pe * (1.0 - 2.0 * rho_safe) * pm_prime+ (1.0 - 2.0 * rho_safe) * pr_prime**2- 2.0 * m_safe * pr_prime * pm_prime+ 2*p_m**2+pm_prime**2
-
+    S_mean = np.mean(dH_drho, axis=1, keepdims=True)
+    dH_drho_fluct = dH_drho - S_mean
     # δH/δm
     dH_dm = lap_pm+ Pe * (1.0 - rho_safe) * pr_prime- 2.0 * p_m+ 2.0 * (1.0 - rho_safe) * pr_prime * pm_prime-2.0*m_safe*pm_prime**2
 
     # reaction_U = dH_drho - dH_dtheta
-    reaction_U_rho = dH_drho - dH_dprho
+    reaction_U_rho = dH_drho_fluct - dH_dprho
     reaction_U_m   = dH_dm - dH_dpm
 
     # 2. 空間 FFT2
@@ -864,9 +857,21 @@ for i in range(start_iter, iterations+1):
     p_m   = 0.5 * (U_m - V_m)
     # Each time make sure rho slice mass is conserved
     rho_mean_y = np.mean(rho, axis=1, keepdims=True)
-    # 2. 執行減法並加回 rho_0
-    # 廣播機制會自動將 rho_mean_y 對齊回原本的 (Ncopy, Ny, Nx)
+    rho_mean_list = np.mean(rho.real, axis=1, keepdims=True).tolist()
+    # print("rho_mean_list after update U", min(rho_mean_list), max(rho_mean_list))
     rho = rho - rho_mean_y + rho_0
+    m_mean_y = np.mean(m, axis=1, keepdims=True)
+    m_mean_list = np.mean(m.real, axis=1, keepdims=True).tolist()
+    # print("m_mean_list after update U", min(m_mean_list), max(m_mean_list))
+    m = m - m_mean_y
+    p_rho_mean_y = np.mean(p_rho, axis=1, keepdims=True)
+    p_rho_mean_list = np.mean(p_rho.real, axis=1, keepdims=True).tolist()
+    # print("p_rho_mean_list after update U", min(p_rho_mean_list), max(p_rho_mean_list))
+    p_rho = p_rho - p_rho_mean_y
+    p_m_mean_list = np.mean(p_m.real, axis=1, keepdims=True).tolist()
+    # print("p_m_mean_list after update U", min(p_m_mean_list), max(p_m_mean_list))
+    p_m_mean_y = np.mean(p_m, axis=1, keepdims=True)
+    p_m = p_m - p_m_mean_y
     rho[0] = rho1
     m[0] = m1
     rho[Ncopy-1] = rho2
@@ -922,11 +927,12 @@ for i in range(start_iter, iterations+1):
 
     # δH/δρ
     dH_drho = lap_pr- Pe * m_safe * pr_prime+ Pe * (1.0 - 2.0 * rho_safe) * pm_prime+ (1.0 - 2.0 * rho_safe) * pr_prime**2- 2.0 * m_safe * pr_prime * pm_prime+ 2*p_m**2+pm_prime**2
-
+    S_mean = np.mean(dH_drho, axis=1, keepdims=True)
+    dH_drho_fluct = dH_drho - S_mean
     # δH/δm
     dH_dm = lap_pm+ Pe * (1.0 - rho_safe) * pr_prime- 2.0 * p_m+ 2.0 * (1.0 - rho_safe) * pr_prime * pm_prime-2.0*m_safe*pm_prime**2
     
-    reaction_V_rho = dH_drho + dH_dprho
+    reaction_V_rho = dH_drho_fluct + dH_dprho
     reaction_V_m   = dH_dm + dH_dpm
     reaction_V_rho_Fourier[:] = sp_fft.fft2(reaction_V_rho, axes=(1, 2))
     reaction_V_m_Fourier[:] = sp_fft.fft2(reaction_V_m, axes=(1, 2))
@@ -969,9 +975,21 @@ for i in range(start_iter, iterations+1):
     p_m   = 0.5 * (U_m - V_m)
     # Each time make sure rho slice mass is conserved
     rho_mean_y = np.mean(rho, axis=1, keepdims=True)
-    # 2. 執行減法並加回 rho_0
-    # 廣播機制會自動將 rho_mean_y 對齊回原本的 (Ncopy, Ny, Nx)
+    rho_mean_list = np.mean(rho.real, axis=1, keepdims=True).tolist()
+    # print("rho_mean_list after update U", min(rho_mean_list), max(rho_mean_list))
     rho = rho - rho_mean_y + rho_0
+    m_mean_y = np.mean(m, axis=1, keepdims=True)
+    m_mean_list = np.mean(m.real, axis=1, keepdims=True).tolist()
+    # print("m_mean_list after update U", min(m_mean_list), max(m_mean_list))
+    m = m - m_mean_y
+    p_rho_mean_y = np.mean(p_rho, axis=1, keepdims=True)
+    p_rho_mean_list = np.mean(p_rho.real, axis=1, keepdims=True).tolist()
+    # print("p_rho_mean_list after update U", min(p_rho_mean_list), max(p_rho_mean_list))
+    p_rho = p_rho - p_rho_mean_y
+    p_m_mean_list = np.mean(p_m.real, axis=1, keepdims=True).tolist()
+    # print("p_m_mean_list after update U", min(p_m_mean_list), max(p_m_mean_list))
+    p_m_mean_y = np.mean(p_m, axis=1, keepdims=True)
+    p_m = p_m - p_m_mean_y
     rho[0] = rho1
     m[0] = m1
     rho[Ncopy-1] = rho2
@@ -990,20 +1008,20 @@ for i in range(start_iter, iterations+1):
     pr_1d = p_rho.reshape(Ncopy, -1)
     pm_1d = p_m.reshape(Ncopy, -1)
     Lag = Lagrangian_KH_1D(Pe, ds, rho_1d, m_1d, pr_1d, pm_1d).real
-    # cur_peak_idx_1, cur_peak_idx_2, cur_peak_idx_3, _ = _top3_peak_indices_from_lagrangian(Lag)
-    # print(f"[align] current peak#1 = {cur_peak_idx_1}, peak#2 = {cur_peak_idx_2}")
-    # if (cur_peak_idx_1 != ref_peak_idx_1) or (cur_peak_idx_2 != ref_peak_idx_2) or (cur_peak_idx_3 != ref_peak_idx_3):
-    #     rho   = _align_three_peaks_with_zoom(
-    #         rho, cur_peak_idx_1, cur_peak_idx_2, cur_peak_idx_3, ref_peak_idx_1, ref_peak_idx_2, ref_peak_idx_3
+    # cur_peak_idx_1, cur_peak_idx_2,_ = _top2_peak_indices_from_lagrangian(Lag)
+    # # print(f"[align] current peak#1 = {cur_peak_idx_1}, peak#2 = {cur_peak_idx_2}")
+    # if (cur_peak_idx_1 != ref_peak_idx_1) or (cur_peak_idx_2 != ref_peak_idx_2):
+    #     rho   = _align_two_peaks_with_zoom(
+    #         rho, cur_peak_idx_1, cur_peak_idx_2, ref_peak_idx_1, ref_peak_idx_2, 
     #     )
-    #     m     = _align_three_peaks_with_zoom(
-    #         m, cur_peak_idx_1, cur_peak_idx_2, cur_peak_idx_3, ref_peak_idx_1, ref_peak_idx_2, ref_peak_idx_3
+    #     m     = _align_two_peaks_with_zoom(
+    #         m, cur_peak_idx_1, cur_peak_idx_2, ref_peak_idx_1, ref_peak_idx_2, 
     #     )
-    #     p_rho = _align_three_peaks_with_zoom(
-    #         p_rho, cur_peak_idx_1, cur_peak_idx_2, cur_peak_idx_3, ref_peak_idx_1, ref_peak_idx_2, ref_peak_idx_3
+    #     p_rho = _align_two_peaks_with_zoom(
+    #         p_rho, cur_peak_idx_1, cur_peak_idx_2, ref_peak_idx_1, ref_peak_idx_2, 
     #     )
-    #     p_m   = _align_three_peaks_with_zoom(
-    #         p_m, cur_peak_idx_1, cur_peak_idx_2, cur_peak_idx_3, ref_peak_idx_1, ref_peak_idx_2, ref_peak_idx_3
+    #     p_m   = _align_two_peaks_with_zoom(
+    #         p_m, cur_peak_idx_1, cur_peak_idx_2, ref_peak_idx_1, ref_peak_idx_2, 
     #     )
     #     # 對齊後重設邊界條件
     #     rho[0], rho[-1] = rho1, rho2
@@ -1014,6 +1032,29 @@ for i in range(start_iter, iterations+1):
     #     U_m[:]   = m + p_m
     #     V_rho[:] = rho - p_rho
     #     V_m[:]   = m - p_m
+    cur_peak_idx_1, _ = _top1_peak_indices_from_lagrangian(Lag)
+    if (cur_peak_idx_1 != ref_peak_idx_1) :
+        rho   = _align_one_peak_with_zoom(
+            rho, cur_peak_idx_1, ref_peak_idx_1
+        )
+        m     = _align_one_peak_with_zoom(
+            m, cur_peak_idx_1, ref_peak_idx_1
+        )
+        p_rho = _align_one_peak_with_zoom(
+            p_rho, cur_peak_idx_1, ref_peak_idx_1
+        )
+        p_m   = _align_one_peak_with_zoom(
+            p_m, cur_peak_idx_1, ref_peak_idx_1
+        )
+        # 對齊後重設邊界條件
+        rho[0], rho[-1] = rho1, rho2
+        m[0],   m[-1]   = m1, m2
+        p_rho[0], p_rho[-1] = 0.0 + 0j, 0.0 + 0j
+        p_m[0],   p_m[-1]   = 0.0 + 0j, 0.0 + 0j
+        U_rho[:] = rho + p_rho
+        U_m[:]   = m + p_m
+        V_rho[:] = rho - p_rho
+        V_m[:]   = m - p_m
     
     # if i % 10 == 0:
     #     # 找到空間中點
@@ -1157,6 +1198,12 @@ for i in range(start_iter, iterations+1):
         # ax1.plot([t_edges[current_peak_i_1], t_edges[current_peak_i_1]], [0,Ly-1], color='red', linewidth=2, linestyle='--')
         # ax1.plot([t_edges[current_peak_i_2], t_edges[current_peak_i_2]], [0,Ly-1], color='red', linewidth=2, linestyle='--')
         # ax1.plot([t_edges[current_peak_i_3], t_edges[current_peak_i_3]], [0,Ly-1], color='red', linewidth=2, linestyle='--')
+        # current_peak_i_1, _ = _top1_peak_indices_from_lagrangian(Lag)
+        # print(f"[align] current peak#1 = {current_peak_i_1}")
+        current_peak_i_1, current_peak_i_2, _ = _top2_peak_indices_from_lagrangian(Lag)
+        print(f"[align] current peak#1 = {current_peak_i_1}, peak#2 = {current_peak_i_2}")
+        ax1.plot([t_edges[current_peak_i_1], t_edges[current_peak_i_1]], [0,Ly-1], color='red', linewidth=2, linestyle='--')
+        ax1.plot([t_edges[current_peak_i_2], t_edges[current_peak_i_2]], [0,Ly-1], color='red', linewidth=2, linestyle='--')
         cbar = fig.colorbar(im, ax=ax1, shrink=0.8)
         cbar.set_label(r'$\rho(x_{mid}, y, t)$', fontsize=20)
         ax1.tick_params(axis='both', which='major', labelsize=15)
@@ -1230,6 +1277,7 @@ for i in range(start_iter, iterations+1):
         # ax5.plot([np.linspace(0,1,Ncopy)[ref_peak_idx_1], np.linspace(0,1,Ncopy)[ref_peak_idx_1]], [-1,1], color='black', linewidth=2,linestyle='--')
         # ax5.plot([np.linspace(0,1,Ncopy)[ref_peak_idx_2], np.linspace(0,1,Ncopy)[ref_peak_idx_2]], [-1,1], color='black', linewidth=2,linestyle='--')
         # ax5.plot([np.linspace(0,1,Ncopy)[ref_peak_idx_3], np.linspace(0,1,Ncopy)[ref_peak_idx_3]], [-1,1], color='black', linewidth=2,linestyle='--')
+        # ax5.plot([np.linspace(0,1,Ncopy)[current_peak_i_1], np.linspace(0,1,Ncopy)[current_peak_i_1]], [-1,1], color='red', linewidth=2, linestyle='--')
         # rhoDot_1d = (np.roll(rho_1d, -1, axis=0) - np.roll(rho_1d, 1, axis=0)) / (2*ds)
         # mDot_1d = (np.roll(m_1d, -1, axis=0) - np.roll(m_1d, 1, axis=0)) / (2*ds)
         # kin = np.sum(rhoDot_1d * pr_1d + mDot_1d * pm_1d, axis=1)

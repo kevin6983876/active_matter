@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 from scipy import fft as sp_fft
 from numba import njit, prange
 import requests
+from scipy.interpolate import interp1d
 start_time = time.time()
 PI = math.pi
 ##############################
@@ -150,37 +151,6 @@ def reparameterize_system(rho, m, p_rho, p_m):
     pm_new = interp1d(s_old, pm_flat, axis=0, kind='linear')(s_new).reshape(p_m.shape)
     
     return rho_new + 0j, m_new + 0j, pr_new + 0j, pm_new + 0j
-def Geometric_Action_Density_KH_1D(rho, m, p_rho, p_m):
-    """
-    計算幾何路徑上的作功密度: kin_geom = sum( rho' * p_rho + m' * p_m )
-    這裡的 rho' 是對「歸一化路徑索引」的導數，不再是物理時間導數。
-    """
-    d_alpha = 1.0 / Ncopy  # 歸一化弧長步長
-    
-    # 計算相對於路徑進度 (alpha) 的導數
-    rhoPrime = (np.roll(rho, -1, axis=0) - np.roll(rho, 1, axis=0)) / (2 * d_alpha)
-    mPrime   = (np.roll(m,   -1, axis=0) - np.roll(m,   1, axis=0)) / (2 * d_alpha)
-
-    # 🌟 [新增] 定義並執行 prime 的平滑
-    def smooth_prime(prime_field, beta=0.1):
-        smoothed = np.copy(prime_field)
-        smoothed[1:-1] = beta * prime_field[:-2] + (1.0 - 2*beta) * prime_field[1:-1] + beta * prime_field[2:]
-        return smoothed
-
-    rhoPrime = smooth_prime(rhoPrime, beta=0.1)
-    mPrime   = smooth_prime(mPrime, beta=0.1)
-
-    # 處理邊界
-    rhoPrime[0, :]     = (np.roll(rho, -1, axis=0) - rho)[0, :] / d_alpha
-    rhoPrime[Ncopy-1,:]= (-np.roll(rho, 1, axis=0) + rho)[Ncopy-1, :] / d_alpha
-    mPrime[0, :]       = (np.roll(m, -1, axis=0) - m)[0, :] / d_alpha
-    mPrime[Ncopy-1,:]  = (-np.roll(m, 1, axis=0) + m)[Ncopy-1, :] / d_alpha
-
-    # 幾何動能 (Geometric Kinetic term)
-    kin_geom_raw = np.sum(rhoPrime * p_rho + mPrime * p_m, axis=1)
-    kin_geom_clean = np.maximum(kin_geom_raw, 0.0)
-    
-    return kin_geom_clean
 def compute_lambda_gmam_dual(rho, m, dH_dtheta_rho, dH_dtheta_m, H_path, ds):
     """
     雙變數版 lambda 求解器
@@ -203,14 +173,6 @@ def compute_lambda_gmam_dual(rho, m, dH_dtheta_rho, dH_dtheta_m, H_path, ds):
     rho_prime = get_prime(rho, ds)
     m_prime   = get_prime(m, ds)
 
-    # 🌟 [新增] 定義並執行 prime 的平滑
-    def smooth_prime(prime_field, beta=0.1):
-        smoothed = np.copy(prime_field)
-        smoothed[1:-1] = beta * prime_field[:-2] + (1.0 - 2*beta) * prime_field[1:-1] + beta * prime_field[2:]
-        return smoothed
-
-    rho_prime = smooth_prime(rho_prime, beta=0.2)
-    m_prime   = smooth_prime(m_prime, beta=0.2)
 
     # 2. 計算 A = ||rho'||^2 + ||m'||^2 (相空間的總切線長度平方)
     # 在空間 (1, 2) 維度加總，並把兩個場的貢獻加起來
@@ -251,27 +213,21 @@ def compute_lambda_gmam_dual(rho, m, dH_dtheta_rho, dH_dtheta_m, H_path, ds):
     # lambdas = lambdas_smooth
     
     return lambdas
-def smooth_path(field_1d, alpha):
-    """ 對路徑切片 (axis=0) 進行 1-2-1 平滑 """
-    smoothed = np.copy(field_1d)
-    # alpha 是避震器的強度，0.01~0.05 通常很安全
-    smoothed[1:-1] = alpha * field_1d[:-2] + (1.0 - 2.0*alpha) * field_1d[1:-1] + alpha * field_1d[2:]
-    return smoothed
 def count_sign_flips(L_history, window=20):
-	"""
-	檢查最近的 window 步中，L 變化方向翻轉的次數
-	"""
-	if len(L_history) < window: return False
+    """
+    檢查最近的 window 步中，L 變化方向翻轉的次數
+    """
+    if len(L_history) < window: return False
 
-	recent_L = np.array(L_history[-window:])
-	diffs = np.diff(recent_L)
+    recent_L = np.array(L_history[-window:])
+    diffs = np.diff(recent_L)
 
-	# 檢查相鄰的差值是否異號 (diff[i] * diff[i+1] < 0)
-	flips = np.sum(diffs[:-1] * diffs[1:] < 0)
-	print('flips:', flips)
+    # 檢查相鄰的差值是否異號 (diff[i] * diff[i+1] < 0)
+    flips = np.sum(diffs[:-1] * diffs[1:] < 0)
+    print('flips:', flips)
 
-	# 如果翻轉次數超過 window 的一半，幾乎可以確定是高頻震盪
-	return flips > Ncopy*10000
+    # 如果翻轉次數超過 window 的一半，幾乎可以確定是高頻震盪
+    return flips > Ncopy*10000
 def send_telegram(message):
     token = "8377200529:AAGFhPlXSot0jXgxvvYutBK05XfJ2bCcVA4"
     chat_id = "8550439334" 
@@ -314,13 +270,13 @@ def code_start_note(file_name):
 ##############################
 
 Lx = 1
-Ly = 500
+Ly = 400
 h  = 0.05
-Ncopy = 800
-Tmax = 800.
+Ncopy = 400
+Tmax = 200.
 
 s = np.linspace(0,Tmax,Ncopy)
-ds  = s[1]-s[0]
+ds_geom = 1.0 / (Ncopy - 1)
 dnu = s[1]-s[0]
 # aa = 2.   #noise amplitude
 Pe = 6.0   # TODO: pick your Péclet-like parameter (must match KH paper's convention)
@@ -330,28 +286,22 @@ upward = True # choose if path from -1 to +1 (upward), or the opposite
 previous_data = True
 path_reverse = False
 boundary_reverse = False
-threshold = 1000
+initial_time_scale = 'normal_time'
 
 rho_0 = 0.55
-dtau = 0.1 
-alpha_value = 0.1
-MAX_GRAD = 1000.0 # 這個數值可以依據你的空間尺度微調
-MAX_P = 1000.0
-repa_freq = 10
+dtau = 0.00001 
 
-iterations = 2
-plotStep   = 1
+iterations = 1
+plotStep   = 100
+nu = 0.02   # 平滑強度 (可以根據情況調整，通常在 0.01 ~ 0.05 之間)
 
-# theoreticla spinodal points
-high =3/4+1/4*np.sqrt(1-16/Pe**2)
-low =3/4-1/4*np.sqrt(1-16/Pe**2)
-print('theoretical spinodal points: high =', high, 'low =', low)
 r = dtau/dnu
-resume_file = "KHcheckpoints/checkpoint.npz"
+resume_file = "KHcheckpoints/checkpoint000.npz"
 relaxed_file = 'KHcheckpoints/relaxed.npz'
-initial_guess = 'KHcheckpoints/checkpoint1_3_8_3.npz'
-relaxed_file_rho1 = 'KHcheckpoints/relaxed_states_Pe6.0_38.npz'
-relaxed_file_rho2 = 'KHcheckpoints/relaxed_states_Pe6.0_39.npz'
+initial_guess = 'KHcheckpoints/instanton_Pe6_0.55_evaporation/Ly400_N1000_Tmax3200.0.npz'
+relaxed_file_rho1 = 'KHcheckpoints/relaxation_Pe6_0.55/relaxed_states_Pe6.0_21.npz'
+relaxed_file_rho2 = 'KHcheckpoints/relaxation_Pe6_0.55/relaxed_states_Pe6.0_20.npz'
+# relaxed_file_rho2 = 'KHcheckpoints/saddle_state.npz'
 print('conditions: Ly,Lx,Ncopy =', Ly,Lx,Ncopy, 'h =', h, 'Pe =', Pe, 'dtau =', dtau, 'iterations =', iterations, 'Tmax =', Tmax)
 # === IMEX 穩定化（對應 modified 的 k4、gamma）===
 gamma = 2.0   # 與 modified 相同，壓制高頻
@@ -425,46 +375,37 @@ reaction_V_rho_Fourier = np.zeros((Ncopy,Ly,Lx), dtype=complex)
 reaction_U_m_Fourier   = np.zeros((Ncopy,Ly,Lx), dtype=complex)
 reaction_V_m_Fourier   = np.zeros((Ncopy,Ly,Lx), dtype=complex)
 
-
-# ==========================================
-# [新增] 預先放鬆 (Pre-relaxation) 區塊
-# 目的：讓銳利的初始猜測自然擴散成真實的物理穩態
-# ==========================================
-print("Relaxing Initial and Final states to exact Model B equilibria...")
-dt_relax = 0.001  # 對於你設定的 h=0.3, D=0.002，這個步長非常安全
-relax_steps = 20000	
-
 if os.path.exists(relaxed_file):
-	data = np.load(relaxed_file)
-	if boundary_reverse == True:
-		rho1 = data['rho2']
-		rho2 = data['rho1']
-		m1 = data['m2']
-		m2 = data['m1']
-		rho1k = sp_fft.fft2(rho1)
-		rho2k = sp_fft.fft2(rho2)
-		m1k = sp_fft.fft2(m1)
-		m2k = sp_fft.fft2(m2)
-	else:
-		rho1 = data['rho1']
-		rho2 = data['rho2']
-		m1 = data['m1']
-		m2 = data['m2']
-		rho1k = sp_fft.fft2(rho1)
-		rho2k = sp_fft.fft2(rho2)
-		m1k = sp_fft.fft2(m1)
-		m2k = sp_fft.fft2(m2)
+    data = np.load(relaxed_file)
+    if boundary_reverse == True:
+        rho1 = data['rho2']
+        rho2 = data['rho1']
+        m1 = data['m2']
+        m2 = data['m1']
+        rho1k = sp_fft.fft2(rho1)
+        rho2k = sp_fft.fft2(rho2)
+        m1k = sp_fft.fft2(m1)
+        m2k = sp_fft.fft2(m2)
+    else:
+        rho1 = data['rho1']
+        rho2 = data['rho2']
+        m1 = data['m1']
+        m2 = data['m2']
+        rho1k = sp_fft.fft2(rho1)
+        rho2k = sp_fft.fft2(rho2)
+        m1k = sp_fft.fft2(m1)
+        m2k = sp_fft.fft2(m2)
 elif os.path.exists(relaxed_file_rho1):
-	data1 = np.load(relaxed_file_rho1)
-	data2 = np.load(relaxed_file_rho2)
-	rho1 = data1['rho1']
-	rho2 = data2['rho1']
-	m1 = data1['m1']
-	m2 = data2['m1']
-	rho1k = sp_fft.fft2(rho1)
-	rho2k = sp_fft.fft2(rho2)
-	m1k = sp_fft.fft2(m1)
-	m2k = sp_fft.fft2(m2)
+    data1 = np.load(relaxed_file_rho1)
+    data2 = np.load(relaxed_file_rho2)
+    rho1 = data1['rho1']
+    rho2 = data2['rho1']
+    m1 = data1['m1']
+    m2 = data2['m1']
+    rho1k = sp_fft.fft2(rho1)
+    rho2k = sp_fft.fft2(rho2)
+    m1k = sp_fft.fft2(m1)
+    m2k = sp_fft.fft2(m2)
 target_mass = np.mean(rho2)
 rho1 = rho1 - np.mean(rho1) + target_mass
 rho1[0, 0] += (np.sum(rho2) - np.sum(rho1))
@@ -477,92 +418,124 @@ extract_ratio = 1.0
 
 ######  Initial guess 
 if previous_data == True:
-	if os.path.exists(initial_guess):
-		data = np.load(initial_guess)
-		rho_old = data['rho']
-		m_old = data['m']
-		p_rho_old = data['p_rho']
-		p_m_old = data['p_m']
-		T_old = data['Tmax']
-		Ncopy_old = data['Ncopy']
-		Lx_old = data['Lx']
-		Ly_old = data['Ly']
+    if os.path.exists(initial_guess):
+        data = np.load(initial_guess)
+        rho_old = data['rho']
+        m_old = data['m']
+        p_rho_old = data['p_rho']
+        p_m_old = data['p_m']
+        T_old = data['Tmax']
+        Ncopy_old = data['Ncopy']
+        Lx_old = data['Lx']
+        Ly_old = data['Ly']
+        print(Ncopy_old, extract_ratio)
+        if initial_time_scale == 'normal_time':
+            # 1. 壓平時「強制取實部 (.real)」，確保後續算出來的距離純粹是實數
+            rho_1d = rho_old.real.reshape(Ncopy_old, -1)
+            m_1d   = m_old.real.reshape(Ncopy_old, -1)
+            pr_1d  = p_rho_old.real.reshape(Ncopy_old, -1)
+            pm_1d  = p_m_old.real.reshape(Ncopy_old, -1)
+            
+            # 2. 計算純實數的幾何弧長
+            delta_rho = np.diff(rho_1d, axis=0)
+            delta_m   = np.diff(m_1d, axis=0)
+            step_lengths = np.sqrt(np.sum(delta_rho**2, axis=1) + np.sum(delta_m**2, axis=1)) 
+            
+            s_unnorm = np.concatenate(([0], np.cumsum(step_lengths)))
+            s_norm = s_unnorm / s_unnorm[-1] # 將橫軸縮放到 [0, 1]
+            
+            # 加上微小偏移，確保 s_old 嚴格遞增 (避免兩步距離為 0 導致插值報錯)
+            s_old = s_norm.copy()
+            s_old[1:] += np.linspace(1e-12, 1e-10, Ncopy_old - 1)
+            s_old = s_old / s_old[-1]
+            
+            # 建立目標的均勻弧長座標
+            s_new = np.linspace(0, 1.0, Ncopy_old)
 
-		# extract rho and theta from 0 to 0.9*T_old
-		rho_old = rho_old[:int(extract_ratio*Ncopy_old),:,:]
-		m_old = m_old[:int(extract_ratio*Ncopy_old),:,:]
-		p_rho_old = p_rho_old[:int(extract_ratio*Ncopy_old),:,:]
-		p_m_old = p_m_old[:int(extract_ratio*Ncopy_old),:,:]
-		# rho_old = rho_old[int((1-extract_ratio)*Ncopy_old+1):,:,:]
-		# m_old = m_old[int((1-extract_ratio)*Ncopy_old+1):,:,:]
-		# p_rho_old = p_rho_old[int((1-extract_ratio)*Ncopy_old+1):,:,:]
-		# p_m_old = p_m_old[int((1-extract_ratio)*Ncopy_old+1):,:,:]
-		Ncopy_old = int(extract_ratio*Ncopy_old)
-		T_old = T_old * extract_ratio
+            # 3. 插值：餵入的 X 與 Y 都必須是實數 (.real)，算完後加回 + 0j 恢復複數型態
+            interp_kind = 'cubic' 
+            rho_old   = interp1d(s_old, rho_old.real,   axis=0, kind=interp_kind)(s_new) + 0j
+            m_old     = interp1d(s_old, m_old.real,     axis=0, kind=interp_kind)(s_new) + 0j
+            p_rho_old = interp1d(s_old, p_rho_old.real, axis=0, kind=interp_kind)(s_new) + 0j
+            p_m_old   = interp1d(s_old, p_m_old.real,   axis=0, kind=interp_kind)(s_new) + 0j
+        print("rho_old shape", rho_old.shape)
+        # extract rho and theta from 0 to 0.9*T_old
+        rho_old = rho_old[:int(extract_ratio*Ncopy_old),:,:]
+        m_old = m_old[:int(extract_ratio*Ncopy_old),:,:]
+        p_rho_old = p_rho_old[:int(extract_ratio*Ncopy_old),:,:]
+        p_m_old = p_m_old[:int(extract_ratio*Ncopy_old),:,:]
+        # rho_old = rho_old[int((1-extract_ratio)*Ncopy_old+1):,:,:]
+        # m_old = m_old[int((1-extract_ratio)*Ncopy_old+1):,:,:]
+        # p_rho_old = p_rho_old[int((1-extract_ratio)*Ncopy_old+1):,:,:]
+        # p_m_old = p_m_old[int((1-extract_ratio)*Ncopy_old+1):,:,:]
+        Ncopy_old = int(extract_ratio*Ncopy_old)
+        T_old = T_old * extract_ratio
+        print(Ncopy_old, Ly_old, Lx_old)
+        print(Ncopy, Ly, Lx)
+        import scipy.ndimage as ndimage
 
-		import scipy.ndimage as ndimage
-
-		zoom_factors = (Ncopy / Ncopy_old, Ly / Ly_old, Lx / Lx_old)
-		rho = ndimage.zoom(rho_old.real, zoom_factors, order=1).astype(complex)
-		m = ndimage.zoom(m_old.real, zoom_factors, order=1).astype(complex)
-		p_rho = ndimage.zoom(p_rho_old.real, zoom_factors, order=1).astype(complex)
-		p_m = ndimage.zoom(p_m_old.real, zoom_factors, order=1).astype(complex)
-		if path_reverse == True:
-			# reverse rho in time
-			rho = rho[::-1,:,:]
-			m = m[::-1,:,:]
-			p_rho = p_rho[::-1,:,:]
-			p_m = p_m[::-1,:,:]
-		rho[0,:,:]       = rho1
-		rho[Ncopy-1,:,:] = rho2
-		m[0,:,:]       = m1
-		m[Ncopy-1,:,:] = m2
-		print("rho shape", rho.shape)
-		print("m shape", m.shape)
-		print("p_rho shape", p_rho.shape)
-		print("p_m shape", p_m.shape)
+        zoom_factors = (Ncopy/ Ncopy_old, Ly / Ly_old, Lx / Lx_old)
+        rho = ndimage.zoom(rho_old.real, zoom_factors, order=1).astype(complex)
+        m = ndimage.zoom(m_old.real, zoom_factors, order=1).astype(complex)
+        p_rho = ndimage.zoom(p_rho_old.real, zoom_factors, order=1).astype(complex)
+        p_m = ndimage.zoom(p_m_old.real, zoom_factors, order=1).astype(complex)
+        print("rho shape", rho.shape)
+        if path_reverse == True:
+            # reverse rho in time
+            rho = rho[::-1,:,:]
+            m = m[::-1,:,:]
+            p_rho = p_rho[::-1,:,:]
+            p_m = p_m[::-1,:,:]
+        rho[0,:,:]       = rho1
+        rho[Ncopy-1,:,:] = rho2
+        m[0,:,:]       = m1
+        m[Ncopy-1,:,:] = m2
+        print("rho shape", rho.shape)
+        print("m shape", m.shape)
+        print("p_rho shape", p_rho.shape)
+        print("p_m shape", p_m.shape)
 else:
-	# deterministically set the initial condition
-	amp = 0.4
-	y_coords = np.arange(Ly)
-	x_coords = np.arange(Lx)
-	Y, X = np.meshgrid(y_coords, x_coords, indexing='ij')
+    # deterministically set the initial condition
+    amp = 0.4
+    y_coords = np.arange(Ly)
+    x_coords = np.arange(Lx)
+    Y, X = np.meshgrid(y_coords, x_coords, indexing='ij')
 
-	# randomly set the initial condition
-	noise_amp = 0.5  # noise amplitude
-	np.random.seed(42 if Lx == 1 else None)
+    # randomly set the initial condition
+    noise_amp = 0.5  # noise amplitude
+    np.random.seed(42 if Lx == 1 else None)
 
-	for j in range(1,Ncopy-1):
-		tt = float(j)/Ncopy
-		linear_rho = rho1*(1-tt) + tt*rho2
-		rho[j,:,:] = linear_rho
-		linear_m = m1*(1-tt) + tt*m2
-		m[j,:,:] = linear_m
+    for j in range(1,Ncopy-1):
+        tt = float(j)/Ncopy
+        linear_rho = rho1*(1-tt) + tt*rho2
+        rho[j,:,:] = linear_rho
+        linear_m = m1*(1-tt) + tt*m2
+        m[j,:,:] = linear_m
 U_rho = rho + p_rho
 U_m = m + p_m	
 V_rho = rho - p_rho
 V_m = m - p_m
 
 if os.path.exists(resume_file):
-	data = np.load(resume_file)
-	rho = data['rho']
-	m = data['m']
-	p_rho = data['p_rho']
-	p_m = data['p_m']
-	iteration = data['iteration']
-	Lx = data['Lx']
-	Ly = data['Ly']
-	h = data['h']
-	Ncopy = data['Ncopy']
-	Tmax = data['Tmax']
-	Pe = data['Pe']
-	# dtau = data['dtau']
-	upward = data['upward']
-	end_iterations = data['iterations']
-	# plotStep = data['plotStep']
-	start_iter = end_iterations + 1
+    data = np.load(resume_file)
+    rho = data['rho']
+    m = data['m']
+    p_rho = data['p_rho']
+    p_m = data['p_m']
+    iteration = data['iteration']
+    Lx = data['Lx']
+    Ly = data['Ly']
+    h = data['h']
+    Ncopy = data['Ncopy']
+    Tmax = data['Tmax']
+    Pe = data['Pe']
+    # dtau = data['dtau']
+    upward = data['upward']
+    end_iterations = data['iterations']
+    # plotStep = data['plotStep']
+    start_iter = end_iterations + 1
 else:
-	start_iter = 0
+    start_iter = 0
 
 ###### Evolve Loop (GDA Algorithm 1: path-time upwind + full reaction) ######
 start_time = time.time()
@@ -577,6 +550,29 @@ L_log = []
 code_start_note('active_modelB_1_5D_updated.py')
 send_telegram(f"conditions: Ly,Lx,Ncopy = {Ly,Lx,Ncopy}, h = {h}, rho_0 = {rho_0}, Pe = {Pe}, dtau = {dtau}, iterations = {iterations}, Tmax = {Tmax}")
 from scipy.interpolate import interp1d
+def Geometric_Action_Density_KH_1D(rho, m, p_rho, p_m):
+    """
+    計算幾何路徑上的作功密度: kin_geom = sum( rho' * p_rho + m' * p_m )
+    這裡的 rho' 是對「歸一化路徑索引」的導數，不再是物理時間導數。
+    """
+    d_alpha = 1.0 / Ncopy  # 歸一化弧長步長
+    
+    # 計算相對於路徑進度 (alpha) 的導數
+    rhoPrime = (np.roll(rho, -1, axis=0) - np.roll(rho, 1, axis=0)) / (2 * d_alpha)
+    mPrime   = (np.roll(m,   -1, axis=0) - np.roll(m,   1, axis=0)) / (2 * d_alpha)
+
+
+    # 處理邊界
+    rhoPrime[0, :]     = (np.roll(rho, -1, axis=0) - rho)[0, :] / d_alpha
+    rhoPrime[Ncopy-1,:]= (-np.roll(rho, 1, axis=0) + rho)[Ncopy-1, :] / d_alpha
+    mPrime[0, :]       = (np.roll(m, -1, axis=0) - m)[0, :] / d_alpha
+    mPrime[Ncopy-1,:]  = (-np.roll(m, 1, axis=0) + m)[Ncopy-1, :] / d_alpha
+
+    # 幾何動能 (Geometric Kinetic term)
+    kin_geom_raw = np.sum(rhoPrime * p_rho + mPrime * p_m, axis=1)
+    kin_geom_clean = np.maximum(kin_geom_raw, 0.0)
+    
+    return kin_geom_clean
 def compute_physical_action_KH(rho, m, p_rho, p_m, Pe, ds):
     """
     計算 KH Model (雙變數系統) 爬坡段 (Uphill) 的 Action S。
@@ -609,16 +605,33 @@ def compute_physical_action_KH(rho, m, p_rho, p_m, Pe, ds):
     L_geom = np.sum(p_rho.real * rho_prime.real, axis=(1, 2)) + \
              np.sum(p_m.real   * m_prime.real,   axis=(1, 2))
 
-    # 4. 判定爬坡段：相空間的總前進方向 與 總自然漂移力 的內積
-    # 內積 < 0 代表系統正在「逆流而上」，需要耗費 Action
-    inner_prod = np.sum(rho_prime.real * V_rho.real, axis=(1, 2)) + \
-                 np.sum(m_prime.real   * V_m.real,   axis=(1, 2))
+    safe_peak_L = np.max(L_geom[:int(N_t * 0.6)])
     
-    uphill_mask = inner_prod < 0
+    # 稍微提高一點閾值 (例如 5%)，避免被接近 0 的微小波紋干擾
+    threshold = 0
+    
+    # 找出所有 L_geom 顯著大於閾值的點
+    is_active = L_geom > threshold
+    
+    # 關鍵防呆 2：使用 np.diff 尋找「跌落點」
+    # is_active.astype(int) 會把 True 變 1, False 變 0
+    # 如果 np.diff 是 -1，代表剛好發生了 True -> False 的跨越 (也就是跌回 0 的瞬間)
+    drop_points = np.where(np.diff(is_active.astype(int)) == -1)[0]
+    
+    if len(drop_points) > 0:
+        # 取 "第一個" 跌落點 (+1 是因為 np.diff 的索引計算會往前平移一格)
+        saddle_index = drop_points[0] + 1
+    else:
+        # 備用機制：如果曲線因為某種原因一直沒跌回 0，那就保守取最後一個大於閾值的點
+        active_indices = np.where(is_active)[0]
+        saddle_index = active_indices[-1] if len(active_indices) > 0 else 0
+        
+    # 建立 Uphill Mask：從起點一路到鞍點
+    uphill_mask = np.arange(N_t) <= saddle_index
 
     # 5. 積分：只採計爬坡段
     S_uphill = np.sum(L_geom[uphill_mask]) * ds
-
+    print(saddle_index)
     return S_uphill, L_geom, uphill_mask
 for i in range(start_iter, iterations+1):
     U_rho[:] = rho + p_rho
@@ -634,6 +647,8 @@ for i in range(start_iter, iterations+1):
 
     rho_safe = rho.real + 0j#np.clip(rho.real, 1e-5, 1.0 - 1e-5) + 0j
     m_safe   = m.real + 0j#np.clip(m.real, -rho_safe.real + 1e-5, rho_safe.real - 1e-5) + 0j
+    # rho_safe = np.clip(rho.real, 1e-5, 1.0 - 1e-5) + 0j
+    # m_safe   = np.clip(m.real, -rho_safe.real + 1e-5, rho_safe.real - 1e-5) + 0j
 
     # 所有的非線性係數 (C11, C12, 以及對流項) 都使用「安全替身」來計算
     C11 = rho_safe * (1.0 - rho_safe)
@@ -647,7 +662,7 @@ for i in range(start_iter, iterations+1):
     # δH/δp_m
     bracket_2 = Pe * rho_safe * (1.0 - rho_safe) - m_prime + 2.0 * (C12 * pr_prime + C22 * pm_prime)
     dH_dpm = -apply_grad_y(bracket_2) - 2.0*m_safe + 4.0*rho_safe*p_m
-    # δH/δp_rho
+
     H_current = Hamiltonian_KH_1D(Pe, rho, m, p_rho, p_m).real 
     ds = 1.0 / (Ncopy - 1)
 
@@ -667,17 +682,8 @@ for i in range(start_iter, iterations+1):
     # 🛡️ 物理嚴謹防護：係數飽和法 (不會改變真實 rho，質量 100% 守恆)
     # =========================================================
     # 建立一個安全的替身，用來計算物理係數，避免出現負的擴散率
-    rho_safe = np.clip(rho.real, 1e-5, 1.0 - 1e-5) + 0j
-    m_safe   = np.clip(m.real, -rho_safe.real + 1e-5, rho_safe.real - 1e-5) + 0j
-    # 在計算 dH_drho 和 dH_dm 之前加入這段「數值保險絲」
-    
-    # 限制動量本身
-    p_rho_safe = np.clip(p_rho, -MAX_P, MAX_P)
-    p_m_safe   = np.clip(p_m, -MAX_P, MAX_P)
-
-    # 限制動量的空間梯度
-    pr_prime_safe = np.clip(pr_prime, -MAX_GRAD, MAX_GRAD)
-    pm_prime_safe = np.clip(pm_prime, -MAX_GRAD, MAX_GRAD)
+    rho_safe = rho.real+0j#np.clip(rho.real, 1e-5, 1.0 - 1e-5) + 0j
+    m_safe   = m.real+0j#np.clip(m.real, -rho_safe.real + 1e-5, rho_safe.real - 1e-5) + 0j
 
     # 所有的非線性係數 (C11, C12, 以及對流項) 都使用「安全替身」來計算
     C11 = rho_safe * (1.0 - rho_safe)
@@ -685,18 +691,22 @@ for i in range(start_iter, iterations+1):
     C22 = rho_safe-m_safe**2
 
     # δH/δp_rho
-    bracket_1 = Pe * m_safe * (1.0 - rho_safe) - rho_prime + 2.0 * (C11 * pr_prime_safe + C12 * pm_prime_safe)
+    bracket_1 = Pe * m_safe * (1.0 - rho_safe) - rho_prime + 2.0 * (C11 * pr_prime + C12 * pm_prime)
     dH_dprho = -apply_grad_y(bracket_1)
+    drift_rho = np.max(np.abs(np.mean(dH_dprho.real, axis=(1,2))))
 
     # δH/δp_m
-    bracket_2 = Pe * rho_safe * (1.0 - rho_safe) - m_prime + 2.0 * (C12 * pr_prime_safe + C22 * pm_prime_safe)
+    bracket_2 = Pe * rho_safe * (1.0 - rho_safe) - m_prime + 2.0 * (C12 * pr_prime + C22 * pm_prime)
     dH_dpm = -apply_grad_y(bracket_2) - 2.0*m_safe + 4.0*rho_safe*p_m
 
     # δH/δρ
-    dH_drho = lap_pr- Pe * m_safe * pr_prime_safe+ Pe * (1.0 - 2.0 * rho_safe) * pm_prime_safe+ (1.0 - 2.0 * rho_safe) * pr_prime_safe**2- 2.0 * m_safe * pr_prime_safe * pm_prime_safe+ 2*p_m_safe**2+pm_prime_safe**2
-
+    dH_drho = lap_pr- Pe * m_safe * pr_prime+ Pe * (1.0 - 2.0 * rho_safe) * pm_prime+ (1.0 - 2.0 * rho_safe) * pr_prime**2- 2.0 * m_safe * pr_prime * pm_prime+ 2*p_m**2+pm_prime**2
+    # dH_drho = dH_drho - np.mean(dH_drho, axis=1, keepdims=True)
+    S_mean = np.mean(dH_drho, axis=1, keepdims=True)
+    dH_drho_fluct = dH_drho - S_mean
+    drift_prho = np.max(np.abs(np.mean(dH_drho_fluct.real, axis=(1,2))))
     # δH/δm
-    dH_dm = lap_pm+ Pe * (1.0 - rho_safe) * pr_prime_safe- 2.0 * p_m_safe+ 2.0 * (1.0 - rho_safe) * pr_prime_safe * pm_prime_safe-2.0*m_safe*pm_prime_safe**2
+    dH_dm = lap_pm+ Pe * (1.0 - rho_safe) * pr_prime- 2.0 * p_m+ 2.0 * (1.0 - rho_safe) * pr_prime * pm_prime-2.0*m_safe*pm_prime**2
 
     # reaction_U = dH_drho - dH_dtheta
     reaction_U_rho = dH_drho - dH_dprho
@@ -709,13 +719,12 @@ for i in range(start_iter, iterations+1):
     V_m_Fourier[:] = sp_fft.fft2(V_m, axes=(1, 2))
     reaction_U_rho_Fourier[:] = sp_fft.fft2(reaction_U_rho, axes=(1, 2))
     reaction_U_m_Fourier[:] = sp_fft.fft2(reaction_U_m, axes=(1, 2))
-    # reaction_U_rho_Fourier = reaction_U_rho_Fourier * dealias_mask
-    # reaction_U_m_Fourier = reaction_U_m_Fourier * dealias_mask
+    reaction_U_rho_Fourier = reaction_U_rho_Fourier * dealias_mask
+    reaction_U_m_Fourier = reaction_U_m_Fourier * dealias_mask
 
     N_space = Ly * Lx
     stab_vec = dtau * gamma * (2.0 * k2_flat)
     r_vec = (dtau / ds) * lambdas
-    print('r_vec=', r_vec.tolist())
     A_banded = build_A_banded(r_vec, stab_vec, Ncopy, N_space)
     RHS_U_rho_Fourier = U_rho_Fourier + dtau * reaction_U_rho_Fourier
     RHS_U_rho_Fourier[Ncopy-1, :, :] = -V_rho_Fourier[Ncopy-1, :, :] + 2.0 * rho2k
@@ -738,35 +747,11 @@ for i in range(start_iter, iterations+1):
     p_rho = 0.5 * (U_rho - V_rho)
     m     = 0.5 * (U_m + V_m)
     p_m   = 0.5 * (U_m - V_m)
-    print(rho.shape)
-    print(rho[10,0,:])
-    print(m[10,0,:])
-    print(p_rho[10,0,:])
-    print(p_m[10,0,:])
-    # # ==========================================
-    # # 🌟 [新增] 在這裡執行 Path Smoothing (避震器)
-    # # ==========================================
-    # rho_1d_flat = rho.reshape(Ncopy, -1)
-    # m_1d_flat   = m.reshape(Ncopy, -1)
-    # pr_1d_flat  = p_rho.reshape(Ncopy, -1)
-    # pm_1d_flat  = p_m.reshape(Ncopy, -1)
-
-    # rho_1d_flat = smooth_path(rho_1d_flat, alpha_value)
-    # m_1d_flat   = smooth_path(m_1d_flat, alpha_value)
-    # pr_1d_flat  = smooth_path(pr_1d_flat, alpha_value)
-    # pm_1d_flat  = smooth_path(pm_1d_flat, alpha_value)
-
-    # rho[:]   = rho_1d_flat.reshape(Ncopy, Ly, Lx)
-    # m[:]     = m_1d_flat.reshape(Ncopy, Ly, Lx)
-    # p_rho[:] = pr_1d_flat.reshape(Ncopy, Ly, Lx)
-    # p_m[:]   = pm_1d_flat.reshape(Ncopy, Ly, Lx)
-    # ==========================================
-
     # Each time make sure rho slice mass is conserved
     rho_mean_y = np.mean(rho, axis=1, keepdims=True)
-    # 2. 執行減法並加回 rho_0
-    # 廣播機制會自動將 rho_mean_y 對齊回原本的 (Ncopy, Ny, Nx)
     rho = rho - rho_mean_y + rho_0
+    p_rho_mean_y = np.mean(p_rho, axis=1, keepdims=True)
+    p_rho = p_rho - p_rho_mean_y
     rho[0] = rho1
     m[0] = m1
     rho[Ncopy-1] = rho2
@@ -790,17 +775,10 @@ for i in range(start_iter, iterations+1):
     # 🛡️ 物理嚴謹防護：係數飽和法 (不會改變真實 rho，質量 100% 守恆)
     # =========================================================
     # 建立一個安全的替身，用來計算物理係數，避免出現負的擴散率
-    rho_safe = np.clip(rho.real, 1e-5, 1.0 - 1e-5) + 0j
-    m_safe   = np.clip(m.real, -rho_safe.real + 1e-5, rho_safe.real - 1e-5) + 0j
-    # 在計算 dH_drho 和 dH_dm 之前加入這段「數值保險絲」
-
-    # 限制動量本身
-    p_rho_safe = np.clip(p_rho, -MAX_P, MAX_P)
-    p_m_safe   = np.clip(p_m, -MAX_P, MAX_P)
-
-    # 限制動量的空間梯度
-    pr_prime_safe = np.clip(pr_prime, -MAX_GRAD, MAX_GRAD)
-    pm_prime_safe = np.clip(pm_prime, -MAX_GRAD, MAX_GRAD)
+    rho_safe = rho.real+0j#np.clip(rho.real, 1e-5, 1.0 - 1e-5) + 0j
+    m_safe   = m.real+0j#np.clip(m.real, -rho_safe.real + 1e-5, rho_safe.real - 1e-5) + 0j
+    # rho_safe = np.clip(rho.real, 1e-5, 1.0 - 1e-5) + 0j
+    # m_safe   = np.clip(m.real, -rho_safe.real + 1e-5, rho_safe.real - 1e-5) + 0j
 
     # 所有的非線性係數 (C11, C12, 以及對流項) 都使用「安全替身」來計算
     C11 = rho_safe * (1.0 - rho_safe)
@@ -808,29 +786,31 @@ for i in range(start_iter, iterations+1):
     C22 = rho_safe-m_safe**2
 
     # δH/δp_rho
-    bracket_1 = Pe * m_safe * (1.0 - rho_safe) - rho_prime + 2.0 * (C11 * pr_prime_safe + C12 * pm_prime_safe)
+    bracket_1 = Pe * m_safe * (1.0 - rho_safe) - rho_prime + 2.0 * (C11 * pr_prime + C12 * pm_prime)
     dH_dprho = -apply_grad_y(bracket_1)
 
     # δH/δp_m
-    bracket_2 = Pe * rho_safe * (1.0 - rho_safe) - m_prime + 2.0 * (C12 * pr_prime_safe + C22 * pm_prime_safe)
+    bracket_2 = Pe * rho_safe * (1.0 - rho_safe) - m_prime + 2.0 * (C12 * pr_prime + C22 * pm_prime)
     dH_dpm = -apply_grad_y(bracket_2) - 2.0*m_safe + 4.0*rho_safe*p_m
 
     # δH/δρ
-    dH_drho = lap_pr- Pe * m_safe * pr_prime_safe+ Pe * (1.0 - 2.0 * rho_safe) * pm_prime_safe+ (1.0 - 2.0 * rho_safe) * pr_prime_safe**2- 2.0 * m_safe * pr_prime_safe * pm_prime_safe+ 2*p_m**2+pm_prime_safe**2
-
+    dH_drho = lap_pr- Pe * m_safe * pr_prime+ Pe * (1.0 - 2.0 * rho_safe) * pm_prime+ (1.0 - 2.0 * rho_safe) * pr_prime**2- 2.0 * m_safe * pr_prime * pm_prime+ 2*p_m**2+pm_prime**2
+    # dH_drho = dH_drho - np.mean(dH_drho, axis=1, keepdims=True)
+    S_mean = np.mean(dH_drho, axis=1, keepdims=True)
+    dH_drho_fluct = dH_drho - S_mean
     # δH/δm
-    dH_dm = lap_pm+ Pe * (1.0 - rho_safe) * pr_prime_safe- 2.0 * p_m+ 2.0 * (1.0 - rho_safe) * pr_prime_safe * pm_prime_safe-2.0*m_safe*pm_prime_safe**2
+    dH_dm = lap_pm+ Pe * (1.0 - rho_safe) * pr_prime- 2.0 * p_m+ 2.0 * (1.0 - rho_safe) * pr_prime * pm_prime-2.0*m_safe*pm_prime**2
 
-    reaction_V_rho = dH_drho + dH_dprho
+    reaction_V_rho = dH_drho_fluct + dH_dprho
     reaction_V_m   = dH_dm + dH_dpm
     reaction_V_rho_Fourier[:] = sp_fft.fft2(reaction_V_rho, axes=(1, 2))
     reaction_V_m_Fourier[:] = sp_fft.fft2(reaction_V_m, axes=(1, 2))
-    # reaction_V_rho_Fourier = reaction_V_rho_Fourier * dealias_mask
-    # reaction_V_m_Fourier = reaction_V_m_Fourier * dealias_mask
     U_rho_Fourier[:] = sp_fft.fft2(U_rho, axes=(1, 2))
     U_m_Fourier[:] = sp_fft.fft2(U_m, axes=(1, 2))
     V_rho_Fourier[:] = sp_fft.fft2(V_rho, axes=(1, 2))
     V_m_Fourier[:] = sp_fft.fft2(V_m, axes=(1, 2))
+    reaction_V_rho_Fourier = reaction_V_rho_Fourier * dealias_mask
+    reaction_V_m_Fourier = reaction_V_m_Fourier * dealias_mask
 
     B_banded = build_B_banded(r_vec, stab_vec, Ncopy, N_space)
     RHS_V_rho_Fourier = V_rho_Fourier + dtau * reaction_V_rho_Fourier
@@ -854,28 +834,11 @@ for i in range(start_iter, iterations+1):
     p_rho = 0.5 * (U_rho - V_rho)
     m     = 0.5 * (U_m + V_m)
     p_m   = 0.5 * (U_m - V_m)
-    # # ==========================================
-    # # 🌟 [新增] 在這裡執行 Path Smoothing (避震器)
-    # # ==========================================
-    # rho_1d_flat = rho.reshape(Ncopy, -1)
-    # m_1d_flat   = m.reshape(Ncopy, -1)
-    # pr_1d_flat  = p_rho.reshape(Ncopy, -1)
-    # pm_1d_flat  = p_m.reshape(Ncopy, -1)
-
-    # rho_1d_flat = smooth_path(rho_1d_flat, alpha_value)
-    # m_1d_flat   = smooth_path(m_1d_flat, alpha_value)
-    # pr_1d_flat  = smooth_path(pr_1d_flat, alpha_value)
-    # pm_1d_flat  = smooth_path(pm_1d_flat, alpha_value)
-
-    # rho[:]   = rho_1d_flat.reshape(Ncopy, Ly, Lx)
-    # m[:]     = m_1d_flat.reshape(Ncopy, Ly, Lx)
-    # p_rho[:] = pr_1d_flat.reshape(Ncopy, Ly, Lx)
-    # p_m[:]   = pm_1d_flat.reshape(Ncopy, Ly, Lx)
-    # # ==========================================
     # Each time make sure rho slice mass is conserved
     rho_mean_y = np.mean(rho, axis=1, keepdims=True)
-    # 2. 執行減法並加回 rho_0
-    # 廣播機制會自動將 rho_mean_y 對齊回原本的 (Ncopy, Ny, Nx)
+    rho = rho - rho_mean_y + rho_0
+    p_rho_mean_y = np.mean(p_rho, axis=1, keepdims=True)
+    p_rho = p_rho - p_rho_mean_y
     rho = rho - rho_mean_y + rho_0
     rho[0] = rho1
     m[0] = m1
@@ -885,6 +848,12 @@ for i in range(start_iter, iterations+1):
     p_m[0] = 0.0 + 0j
     p_rho[Ncopy-1] = 0.0 + 0j
     p_m[Ncopy-1] = 0.0 + 0j
+    
+    # 對時間維度 (axis=0) 套用 1D Laplacian 平滑
+    rho[1:-1]   += nu * (rho[2:]   - 2.0 * rho[1:-1]   + rho[:-2])
+    m[1:-1]     += nu * (m[2:]     - 2.0 * m[1:-1]     + m[:-2])
+    p_rho[1:-1] += nu * (p_rho[2:] - 2.0 * p_rho[1:-1] + p_rho[:-2])
+    p_m[1:-1]   += nu * (p_m[2:]   - 2.0 * p_m[1:-1]   + p_m[:-2])
     # if i % repa_freq == 0:
     #     rho, m, p_rho, p_m = reparameterize_system(rho, m, p_rho, p_m)
     # rho_new = np.copy(rho)
@@ -899,11 +868,6 @@ for i in range(start_iter, iterations+1):
     pr_1d = p_rho.reshape(Ncopy, -1)
     pm_1d = p_m.reshape(Ncopy, -1)
     Lag_geom = Geometric_Action_Density_KH_1D(rho_1d, m_1d, pr_1d, pm_1d).real
-    
-    s_points = np.linspace(0, 1.0, Ncopy)
-    ds_geom = 1.0 / (Ncopy - 1)
-    S_phys, L_geom, uphill_mask = compute_physical_action_KH(rho, m, p_rho, p_m, Pe, ds_geom)
-    actionS = S_phys * h
 
     if i > start_iter:
         # 指標一：數值穩定度 (路徑是否不再移動)
@@ -975,8 +939,8 @@ for i in range(start_iter, iterations+1):
         Lag_geom = Geometric_Action_Density_KH_1D(rho_1d, m_1d, pr_1d, pm_1d).real
         s_points = np.linspace(0, 1.0, Ncopy)
         s_edges = np.linspace(0, 1.0, Ncopy + 1)
-        S_phys, L_geom, uphill_mask = compute_physical_action_KH(rho, m, p_rho, p_m, Pe, ds_geom)
-        actionS = S_phys * h
+        actionS = ds_geom* np.sum(Lag_geom)*h
+        compute_physical_action_KH(rho, m, p_rho, p_m, Pe, ds_geom)
         
         fig.suptitle(r'$N_t=$'+str(int(Ncopy))+r', $N_x=$'+str(Ly)+', h='+str(h)+r', $\Delta \tau=$'+str("%.1e"%dtau)+r', $Pe=$'+str(Pe) +'\n'+r'$T_\mathrm{max}=$'+str("%.1f"%Tmax)+r', $S=$'+str("%.6f"%(actionS))+r', $\tau=$ '+ str(i*dtau), fontsize=20)
         ### [NEW] PLOT: Symmetry Breaking Projection (Mean vs Std)
@@ -1068,17 +1032,19 @@ for i in range(start_iter, iterations+1):
         ax5.set_aspect('auto')
         s_points = np.linspace(0, 1, Ncopy)
         ax5.plot(s_points, Lag_geom*h, label=r'$L(\rho,\dot\rho)$', color='black'  ) 
+        ### Plot integrated Lagrangian
+        ax5.plot(s_points, np.cumsum(Lag_geom*h)*ds_geom, label=r'$\int L(\rho,\dot\rho) dt$', color='blue'  ) 
         ax5.plot(s_points, Hamiltonian_KH_1D(Pe, rho_1d, m_1d, pr_1d, pm_1d).real*h, label=r'$H(\rho,m,\dot\rho,\dot m)$', color='brown' , linestyle='-.') 
         # rhoDot_1d = (np.roll(rho_1d, -1, axis=0) - np.roll(rho_1d, 1, axis=0)) / (2*ds)
         # mDot_1d = (np.roll(m_1d, -1, axis=0) - np.roll(m_1d, 1, axis=0)) / (2*ds)
         # kin = np.sum(rhoDot_1d * pr_1d + mDot_1d * pm_1d, axis=1)
         # ax5.plot(np.linspace(0,1,Ncopy), kin, 'b', label=r'Kinetic $\sum p \dot{q}$')
-        plt.legend(loc='best', fontsize=14)
+        # plt.legend(loc='best', fontsize=14)
         ax5.tick_params(axis='both', which='major', labelsize=15)
         ax5.set_xlabel(r'$t/T_\mathrm{Max}$', fontsize=20)
         ax5.set_ylabel(r'$L$', fontsize=20)
         ax5.set_xlim(0,1)
-        ax5.set_ylim(1.1*min(Lag_geom.min()*h, Hamiltonian_KH_1D(Pe, rho_1d, m_1d, pr_1d, pm_1d).real[2:-10].min()*h), max(Lag_geom.max()*h, Hamiltonian_KH_1D(Pe, rho_1d, m_1d, pr_1d, pm_1d).real[2:-10].max()*h)*2.0)
+        # ax5.set_ylim(1.1*min(Lag_geom.min()*h, Hamiltonian_KH_1D(Pe, rho_1d, m_1d, pr_1d, pm_1d).real[2:-10].min()*h), max(Lag_geom.max()*h, Hamiltonian_KH_1D(Pe, rho_1d, m_1d, pr_1d, pm_1d).real[2:-10].max()*h)*2.0)
         
 
         
