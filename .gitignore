@@ -29,3 +29,6 @@ KHcheckpoints/
 # *.nav
 
 local.txt
+*.out
+*machine.file*
+*slurm*

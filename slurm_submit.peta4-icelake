@@ -10,7 +10,7 @@
 
 #! sbatch directives begin here ###############################
 #! Name of the job:
-#SBATCH -J kappa0.23
+#SBATCH -J KH_updated
 #! Which project should be charged:
 #SBATCH -A KLENERMAN-SL2-CPU
 #SBATCH -p icelake
@@ -57,7 +57,7 @@ source /home/shh39/.virtualenvs/cell_sim/bin/activate
 #! ######################################### Newly added code #############################
 #! ################################################################################
 #! Full path to application executable: 
-application="python MAM-gradient-descent-ascent/modelA_1_5D.py"
+application="python KH2018/active_modelB_1_5D_complete.py"
 
 
 #! Run options for the application:
