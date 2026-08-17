@@ -96,7 +96,7 @@ Lx = 1
 Ly = 400
 h  = 0.025
 Ncopy = 400
-Tmax = 50.
+Tmax = 100.
 
 s = np.linspace(0,Tmax,Ncopy)
 ds  = s[1]-s[0]
@@ -106,7 +106,7 @@ Pe = 6.0   # TODO: pick your Péclet-like parameter (must match KH paper's conve
 
 
 upward = True # choose if path from -1 to +1 (upward), or the opposite
-previous_data = False
+previous_data = True
 path_reverse = False
 boundary_reverse = False
 threshold = 1000
@@ -122,7 +122,7 @@ high =3/4+1/4*np.sqrt(1-16/Pe**2)
 low =3/4-1/4*np.sqrt(1-16/Pe**2)
 print('theoretical spinodal points: high =', high, 'low =', low)
 r = dtau/dnu
-resume_file = "KHcheckpoints/checkpoint1_5_1.npz"
+resume_file = "KHcheckpoints/checkpoint1_5_2.npz"
 relaxed_file = 'KHcheckpoints/relaxed4.npz'
 print('conditions: Ly,Lx,Ncopy =', Ly,Lx,Ncopy, 'h =', h, 'Pe =', Pe, 'dtau =', dtau, 'iterations =', iterations, 'Tmax =', Tmax)
 # === IMEX 穩定化（對應 modified 的 k4、gamma）===
@@ -412,8 +412,8 @@ extract_ratio = 1.0
 ######  Initial guess 
 
 if previous_data == True:
-	if os.path.exists('KHcheckpoints/checkpoint1_6.npz'):
-		data = np.load('KHcheckpoints/checkpoint1_6.npz')
+	if os.path.exists('KHcheckpoints/checkpoint1_5_1.npz'):
+		data = np.load('KHcheckpoints/checkpoint1_5_1.npz')
 		rho_old = data['rho']
 		m_old = data['m']
 		p_rho_old = data['p_rho']

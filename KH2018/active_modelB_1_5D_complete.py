@@ -114,7 +114,7 @@ threshold = 1000
 rho_0 = 0.55
 dtau = 0.1 
 
-iterations = 60000
+iterations = 50000
 plotStep   = 1000
 
 # theoreticla spinodal points
@@ -122,8 +122,8 @@ high =3/4+1/4*np.sqrt(1-16/Pe**2)
 low =3/4-1/4*np.sqrt(1-16/Pe**2)
 print('theoretical spinodal points: high =', high, 'low =', low)
 r = dtau/dnu
-resume_file = "KHcheckpoints/checkpoint.npz"
-relaxed_file = 'KHcheckpoints/relaxed3.npz'
+resume_file = "KHcheckpoints/checkpoint1_6_1.npz"
+relaxed_file = 'KHcheckpoints/relaxed4.npz'
 print('conditions: Ly,Lx,Ncopy =', Ly,Lx,Ncopy, 'h =', h, 'Pe =', Pe, 'dtau =', dtau, 'iterations =', iterations, 'Tmax =', Tmax)
 # === IMEX 穩定化（對應 modified 的 k4、gamma）===
 gamma = 0.5   # 與 modified 相同，壓制高頻
@@ -337,7 +337,10 @@ else:
 	rho2, m2 = relax_kh_physical_states(rho2, m2, max_steps=5000000)
 	np.savez('KHcheckpoints/relaxed.npz', rho1=rho1, rho2=rho2, m1=m1, m2=m2)
 
-	fig_states, axs = plt.subplots(2, 3, figsize=(15, 8), layout='constrained')
+	if os.path.exists(f'local.txt'):
+		fig_states, axs = plt.subplots(2, 3, figsize=(15, 8), layout='constrained')
+	else:
+		fig_states, axs = plt.subplots(2, 3, figsize=(15, 8), constrained_layout=True)
 	mid_x = Lx // 2
 	im_u1 = axs[0, 0].imshow(rho1_unrelaxed.real, cmap='bwr', vmin=0, vmax=1, origin='lower', aspect='auto')
 	axs[0, 0].set_title("Unrelaxed State (rho1)")
@@ -408,8 +411,8 @@ extract_ratio = 1.0
 ######  Initial guess 
 
 if previous_data == True:
-	if os.path.exists('KHcheckpoints/checkpoint1_2.npz'):
-		data = np.load('KHcheckpoints/checkpoint1_2.npz')
+	if os.path.exists('KHcheckpoints/checkpoint1_6.npz'):
+		data = np.load('KHcheckpoints/checkpoint1_6.npz')
 		rho_old = data['rho']
 		m_old = data['m']
 		p_rho_old = data['p_rho']
@@ -777,7 +780,10 @@ for i in range(start_iter, iterations+1):
 		pr_1d = p_rho.reshape(Ncopy, -1)
 		pm_1d = p_m.reshape(Ncopy, -1)
 		plt.gcf()
-		fig = plt.figure(figsize=(10,10),layout='constrained')
+		if os.path.exists(f'local.txt'):
+			fig = plt.figure(figsize=(10,10),layout='constrained')
+		else:
+			fig = plt.figure(figsize=(10,10),constrained_layout=True)
 		# 4 subplots: 1. rho, 2. theta, 3. Lagrangian, 4. Hamiltonian 2 rows 2 columns
 		ax0 = fig.add_subplot(325)
 		ax1 = fig.add_subplot(321)
@@ -899,14 +905,14 @@ for i in range(start_iter, iterations+1):
 			Lag = Lagrangian_KH_1D(Pe, ds, rho_1d, m_1d, pr_1d, pm_1d).real
 			print('Lag max, min:', Lag.max()*h, Lag.min()*h)
 		if(upward==True):
-			plt.savefig('upward_Lx'+str(int(Lx))+'_Ly'+str(int(Ly))+'_N'+str(int(Ncopy))+'h'+str(float(h))+'Pe'+str(Pe)+'_rho_0'+str(rho_0)+'_dtau'+str("%.1e"%dtau)+'_'+"%09d" % (i,)+'.png', format='png', bbox_inches='tight')
+			plt.savefig('test1/upward_Lx'+str(int(Lx))+'_Ly'+str(int(Ly))+'_N'+str(int(Ncopy))+'h'+str(float(h))+'Pe'+str(Pe)+'_rho_0'+str(rho_0)+'_dtau'+str("%.1e"%dtau)+'_'+"%09d" % (i,)+'.png', format='png', bbox_inches='tight')
 			print(f"Time taken: {time.time() - start_time} seconds", "iteration", i)
 		else:
 			plt.savefig('downward_Lx'+str(int(Lx))+'_Ly'+str(int(Ly))+'_N'+str(int(Ncopy))+'h'+str(float(h))+'Pe'+str(Pe)+'_rho_0'+str(rho_0)+'_dtau'+str("%.1e"%dtau)+'_'+"%09d" % (i,)+'.png', format='png', bbox_inches='tight')
 			print(f"Time taken: {time.time() - start_time} seconds", "iteration", i)
 		plt.clf()
 		plt.close()
-		np.savez_compressed('KHcheckpoints/checkpoint.npz', rho=rho, m=m, p_rho=p_rho, p_m=p_m, iteration=i, Lx=Lx, Ly=Ly, h=h, Ncopy=Ncopy, Tmax=Tmax, Pe=Pe, dtau=dtau, upward=upward, iterations=i, plotStep=plotStep)
+		np.savez_compressed(resume_file, rho=rho, m=m, p_rho=p_rho, p_m=p_m, iteration=i, Lx=Lx, Ly=Ly, h=h, Ncopy=Ncopy, Tmax=Tmax, Pe=Pe, dtau=dtau, upward=upward, iterations=i, plotStep=plotStep)
 def animate_2d_heatmap(rho, m, p_rho, p_m, filename="2d_evolution.mp4", dnu=None, skip=1, fps=30):
 	"""
 	2D Heatmap Animation for both rho and m
