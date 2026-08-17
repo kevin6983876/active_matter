@@ -108,13 +108,13 @@ Pe = 6.0   # TODO: pick your Péclet-like parameter (must match KH paper's conve
 upward = True # choose if path from -1 to +1 (upward), or the opposite
 previous_data = False
 path_reverse = False
-boundary_reverse = True
+boundary_reverse = False
 threshold = 1000
 
 rho_0 = 0.55
 dtau = 0.1 
 
-iterations = 60000
+iterations = 50000
 plotStep   = 1000
 
 # theoreticla spinodal points
@@ -122,7 +122,7 @@ high =3/4+1/4*np.sqrt(1-16/Pe**2)
 low =3/4-1/4*np.sqrt(1-16/Pe**2)
 print('theoretical spinodal points: high =', high, 'low =', low)
 r = dtau/dnu
-resume_file = "KHcheckpoints/checkpoint.npz"
+resume_file = "KHcheckpoints/checkpoint1_5_1.npz"
 relaxed_file = 'KHcheckpoints/relaxed4.npz'
 print('conditions: Ly,Lx,Ncopy =', Ly,Lx,Ncopy, 'h =', h, 'Pe =', Pe, 'dtau =', dtau, 'iterations =', iterations, 'Tmax =', Tmax)
 # === IMEX 穩定化（對應 modified 的 k4、gamma）===
@@ -913,7 +913,7 @@ for i in range(start_iter, iterations+1):
 			print(f"Time taken: {time.time() - start_time} seconds", "iteration", i)
 		plt.clf()
 		plt.close()
-		np.savez_compressed('KHcheckpoints/checkpoint.npz', rho=rho, m=m, p_rho=p_rho, p_m=p_m, iteration=i, Lx=Lx, Ly=Ly, h=h, Ncopy=Ncopy, Tmax=Tmax, Pe=Pe, dtau=dtau, upward=upward, iterations=i, plotStep=plotStep)
+		np.savez_compressed(resume_file, rho=rho, m=m, p_rho=p_rho, p_m=p_m, iteration=i, Lx=Lx, Ly=Ly, h=h, Ncopy=Ncopy, Tmax=Tmax, Pe=Pe, dtau=dtau, upward=upward, iterations=i, plotStep=plotStep)
 def animate_2d_heatmap(rho, m, p_rho, p_m, filename="2d_evolution.mp4", dnu=None, skip=1, fps=30):
 	"""
 	2D Heatmap Animation for both rho and m
