@@ -50,7 +50,7 @@ reverse = False
 threshold = 1000
 
 D     = 5
-kappa = 0.23
+kappa = 0.26
 
 solRho = np.sort(np.roots([-1, kappa, 1, 0])) # rho-, rhos, rho+ 
 
@@ -59,6 +59,7 @@ dtau = 0.5
 iterations = 40000
 plotStep   = 200
 resume_file = "checkpoints/checkpoint_local.npz"
+initial_guess = "checkpoints/checkpoint24.npz"
 r = dtau/dnu
 print('conditions: Ly,Lx,Ncopy =', Ly,Lx,Ncopy, 'h =', h, 'D =', D, 'kappa =', kappa, 'dtau =', dtau, 'iterations =', iterations, 'Tmax =', Tmax)
 
@@ -88,7 +89,7 @@ for col in range(N_space):
 	# A: second order + stab on diagonal
 	A_banded[col, 2, :] = 1. + 3*r/2. + stab
 	A_banded[col, 2, Ncopy-2] = 1. + r + stab
-	A_banded[col, 2, Ncopy-1] = 1. + stab
+	A_banded[col, 2, Ncopy-1] = 1. #+ stab
 
 	# 2. First upper diagonal
 	A_banded[col, 1, 1:] = -2*r
@@ -103,7 +104,7 @@ for col in range(N_space):
 	# 1. Main diagonal
 	B_banded[col, 0, :] = 1. + 3*r/2. + stab
 	B_banded[col, 0, 1] = 1. + r + stab
-	B_banded[col, 0, 0] = 1.0 + stab # (邊界不加 stab)
+	B_banded[col, 0, 0] = 1.0 #+ stab # (邊界不加 stab)
 
 	# 2. First lower diagonal
 	B_banded[col, 1, :-1] = -2*r
@@ -204,8 +205,8 @@ extract_ratio = 1.0
 
 ######  Initial guess
 if previous_data == True:
-	if os.path.exists('checkpoints/checkpoint24.npz'):
-		data = np.load('checkpoints/checkpoint24.npz')
+	if os.path.exists(initial_guess):
+		data = np.load(initial_guess)
 		rho_old = data['rho']
 		theta_old = data['theta']
 		T_old = data['Tmax']
@@ -406,10 +407,10 @@ for i in range(start_iter, iterations+1):
 		H_std = np.std(H_path[2:-10])
 
 		# 判定條件：路徑幾乎不動 ( < 1e-5 ) 且 H 非常平坦 ( 標準差 < 1e-3 )
-		# if max_diff_rho < 5e-5 and H_std < 0.0002:
-		# 	print(f"\n✨ 恭喜！系統在第 {i} 步已完美收斂抵達 Instanton 鞍點！")
-		# 	print(f"最大數值誤差 dRho: {max_diff_rho:.2e} | 物理守恆 H 標準差: {H_std:.2e}")
-		# 	break  # 安全跳出，完美存檔！
+		if max_diff_rho < 5e-5 and H_std < 0.0002:
+			print(f"\n✨ 恭喜！系統在第 {i} 步已完美收斂抵達 Instanton 鞍點！")
+			print(f"最大數值誤差 dRho: {max_diff_rho:.2e} | 物理守恆 H 標準差: {H_std:.2e}")
+			break  # 安全跳出，完美存檔！
 			
 	# 紀錄當前狀態，留給下一步比對
 	old_rho_for_check = rho.copy()

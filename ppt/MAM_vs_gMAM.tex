@@ -1,0 +1,87 @@
+\documentclass{beamer}
+
+\usetheme{Madrid}
+
+\title{MAM vs gMAM}
+\author{Shih-Huan Huang}
+\date{\today}
+
+\begin{document}
+
+%------------------------------------------------------------------------------
+\begin{frame}
+    \titlepage
+\end{frame}
+
+
+%------------------------------------------------------------------------------
+\section{model A}
+\begin{frame}
+    \sectionpage
+\end{frame}
+
+%------------------------------------------------------------------------------
+\begin{frame}{Example run: when $\kappa = 0$}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{ppt/figures/modelA/figure1.png}
+            \medskip
+            \textbf{MAM}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{ppt/figures_gMAM/modelA/figure2.png}
+            \medskip
+            \textbf{gMAM}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------
+\begin{frame}{Transformed Lagrangian: geometric action density}
+    $$L_{geom}(\sigma) = L(\sigma) \cdot \frac{dt}{d\sigma}$$
+    \begin{columns}[T]
+        \begin{column}{0.88\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{ppt/figures_gMAM/modelA/figure3.png}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------
+\begin{frame}{Example run: when $\kappa \ne 0$}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{ppt/figures/figure1.png}
+            \medskip
+            \textbf{MAM}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{ppt/figures_gMAM/modelA/figure1.png}
+            \medskip
+            \textbf{gMAM}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+%------------------------------------------------------------------------------
+\begin{frame}{Transformed Lagrangian: geometric action density}
+    \begin{columns}[T]
+        \begin{column}{0.88\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{ppt/figures_gMAM/modelA/figure4.png}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------
+\section{model KH}
+\begin{frame}
+    \sectionpage
+\end{frame}
+
+\end{document}

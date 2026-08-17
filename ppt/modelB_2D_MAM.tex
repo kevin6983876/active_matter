@@ -1,0 +1,175 @@
+\documentclass{beamer}
+
+\usetheme{Madrid}
+
+\title{Model B}
+\author{Shih-Huan Huang}
+\date{\today}
+
+\begin{document}
+
+%------------------------------------------------------------------------------
+\begin{frame}
+    \titlepage
+\end{frame}
+
+%------------------------------------------------------------------------------
+
+\section{General Stochastic Framework}
+\begin{frame}{General Stochastic Field Equation}
+    \begin{itemize}
+        \item To study the phase transitions and large deviations, we start with a general stochastic partial differential equation (SPDE) for the order parameter $\rho(x,t)$:
+        \begin{equation}
+            \partial_t \rho(x,t) = b(\rho) + \xi(x,t)
+        \end{equation}
+        \item \textbf{Deterministic Drift $b(\rho)$:} Represents the macroscopic relaxation, typically driven by the functional derivative of the free energy $\mathcal{F}[\rho]$.
+        \item \textbf{Stochastic Noise $\xi(x,t)$:} A Gaussian spacetime white noise with zero mean. Its spatial structure is governed by the covariance operator $a(\rho)$:
+        \begin{equation}
+            \langle \xi(x,t) \xi(x',t') \rangle = a(\rho) \delta(x-x')\delta(t-t')
+        \end{equation}
+        \item \textbf{Action and Lagrangian:} According to the Freidlin-Wentzell large deviation theory, the probability of a path is $\mathbb{P}[\rho] \asymp \exp(-\mathcal{S}[\rho])$, where $\mathcal{S} = \int L dt$ and:
+        \begin{equation}
+            L(\rho, \dot{\rho}) = \frac{1}{2} \langle \dot{\rho} - b(\rho), a(\rho)^{-1} (\dot{\rho} - b(\rho)) \rangle
+        \end{equation}
+    \end{itemize}
+\end{frame}
+
+\section{Conserved Dynamics (Model B)}
+\begin{frame}{Stochastic Cahn-Hilliard Model (Model B)}
+    \begin{itemize}
+        \item For conserved dynamics, the deterministic drift $b(\rho)$ is driven by the divergence of the chemical potential flux:
+        \begin{equation}
+            b(\rho) = \nabla^2 \left( -D\nabla^2\rho - \rho + \rho^3 \right)
+        \end{equation}
+        \item To preserve the conservation of mass, the noise must also be conserved. The covariance operator becomes $a(\rho) = -\nabla^2$.
+        \item The Lagrangian $L(\rho, \dot{\rho})$ incorporates the inverse of this operator:
+        \begin{equation}
+            L(\rho, \dot{\rho}) = \frac{1}{2} \langle \dot{\rho} - b(\rho), (-\nabla^2)^{-1} (\dot{\rho} - b(\rho)) \rangle
+        \end{equation}
+        \item \textit{Physical meaning:} The inverse Laplacian $(-\nabla^2)^{-1}$ ensures that the action strictly penalizes fluctuations that violate local mass conservation. 
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Deriving the Hamiltonian for Model B}
+    \begin{itemize}
+        \item By Legendre transformation, the Hamiltonian is:
+        \begin{equation}
+            H(\rho, \theta) = \sup_{\dot{\rho}} \left[ \langle \theta, \dot{\rho} \rangle - \frac{1}{2} \langle \dot{\rho} - b(\rho), (-\nabla^2)^{-1} (\dot{\rho} - b(\rho)) \rangle \right]
+        \end{equation}
+        \item Taking the functional derivative with respect to $\dot{\rho}$ and setting it to zero:
+        \begin{equation}
+            \theta - (-\nabla^2)^{-1}(\dot{\rho} - b(\rho)) = 0 \quad \Rightarrow \quad \dot{\rho}^* = b(\rho) - \nabla^2\theta
+        \end{equation}
+        \item Substituting the optimal trajectory $\dot{\rho}^*$ back into $H$:
+        \begin{align*}
+            H(\rho, \theta) &= \langle \theta, b(\rho) - \nabla^2\theta \rangle - \frac{1}{2} \langle -\nabla^2\theta, (-\nabla^2)^{-1} (-a\nabla^2\theta) \rangle \\
+            &= \langle \theta, b(\rho) \rangle - \langle \theta, \nabla^2\theta \rangle - \frac{1}{2} \langle \theta, -\nabla^2\theta \rangle \\
+            &= \langle \theta, b(\rho) \rangle - \frac{1}{2} \langle \theta, \nabla^2\theta \rangle
+        \end{align*}
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Final Hamiltonian Form}
+    \begin{itemize}
+        \item Writing the inner products explicitly as integrals over the spatial domain $x$:
+        \begin{equation}
+            H[\rho, \theta] = \int dx \, \theta \cdot b(\rho) - \frac{1}{2} \int dx \, \theta \cdot \nabla^2\theta
+        \end{equation}
+        \item Substituting the explicit form of $b(\rho) = \nabla^2 \left( -D\nabla^2\rho - \rho + \rho^3 \right)$, we arrive at the final Hamiltonian:
+        \begin{equation}
+            H[\rho, \theta] = \int dx\left[ \theta \nabla^2 \left(-D\nabla^2\rho - \rho + \rho^3 \right) - \frac{1}{2} \theta \nabla^2\theta \right]
+        \end{equation}
+        \item \textit{Note:} This structure naturally couples the conjugate momentum $\theta$ with the Laplacian operator, reflecting the purely diffusive nature of the transition pathway.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{$\partial H/\partial\rho$ and $\partial H/\partial\theta$: Model B}
+    In Model B the derivatives are:
+    \begin{align*}
+        \frac{\partial H}{\partial \rho} =-\dot{\theta}&= -D\,\nabla^2(\nabla^2\theta) - (1-3\rho^2)\,\nabla^2\theta, \\
+        \frac{\partial H}{\partial \theta} =\dot{\rho}&= \nabla^2(-D\nabla^2\rho - \rho + \rho^3) - \,\nabla^2\theta.
+    \end{align*}
+\end{frame}
+
+
+%------------------------------------------------------------------------------
+\section{Example}
+\begin{frame}{When the system is not yet converged}
+    \begin{columns}[T]
+        \begin{column}{0.9\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{ppt/figures_modelB/figure0}
+            \medskip
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+%------------------------------------------------------------------------------
+\section{Example}
+\begin{frame}{Droplet to strip \href{https://universityofcambridgecloud-my.sharepoint.com/:i:/r/personal/shh39_cam_ac_uk1/Documents/TheoreticalPhys/gifs/droplet_to_strip.gif?csf=1&web=1&e=zUCuqK}{[Video]}}
+    \begin{center}
+        \includegraphics[width=0.85\textwidth]{ppt/figures_modelB/figure1}
+    \end{center}
+    \vspace{-1.em}
+    \begin{itemize}
+        \item $F_{\max}-F(0) = 5.456\approx S=5.547$
+    \end{itemize}
+\end{frame}
+
+%------------------------------------------------------------------------------
+\section{Example}
+\begin{frame}{Strip to droplet \href{https://universityofcambridgecloud-my.sharepoint.com/:i:/r/personal/shh39_cam_ac_uk1/Documents/TheoreticalPhys/gifs/strip_to_droplet.gif?csf=1&web=1&e=Wie0Pf}{[Video]}}
+    \begin{center}
+        \includegraphics[width=0.85\textwidth]{ppt/figures_modelB/figure2}
+    \end{center}
+    \vspace{-1.em}
+    \begin{itemize}
+        \item $F_{\max}-F(0) = 3.4500\approx S=3.54$
+    \end{itemize}
+\end{frame}
+
+
+%------------------------------------------------------------------------------
+\section{Verification}
+\begin{frame}{Thermodynamic Consistency: Freidlin-Wentzell Theorem}
+    \begin{block}{Theoretical Prediction}
+        \vspace{-1.3em}
+        \begin{equation}
+            \Delta S = S_{\text{droplet} \to \text{stripe}} - S_{\text{stripe} \to \text{droplet}} = \mathcal{F}_{\text{stripe}} - \mathcal{F}_{\text{droplet}} = \Delta \mathcal{F}
+        \end{equation}
+    \end{block}
+
+    \begin{columns}
+        \begin{column}{0.48\textwidth}
+            \textbf{Free Energy Landscape ($\mathcal{F}$)}
+            \begin{itemize}
+                \item Stripe: $-124.679$
+                \item Droplet: $-126.685$
+                \vspace{0.2em}
+                \item[] \fcolorbox{black}{blue!10}{\textbf{$\Delta \mathcal{F} = 2.006$}}
+            \end{itemize}
+        \end{column}
+        
+        \vrule{} % 在兩個 Column 中間加一條分隔線增加對比
+        
+        \begin{column}{0.48\textwidth}
+            \textbf{Minimum Action Method ($S$)}
+            \begin{itemize}
+                \item Action ($D \to S$): $S_{d \to s}=5.547$
+                \item Action ($S \to D$): $S_{s \to d}=3.540$
+                \vspace{0.2em}
+                \item[] \fcolorbox{black}{red!10}{\textbf{$\Delta S = 2.007$}}
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \begin{alertblock}{Validation Successful}
+        The numerical results demonstrate an excellent agreement ($\Delta S \approx \Delta \mathcal{F}$) with a relative error of $\sim 0.05\%$. 
+    \end{alertblock}
+
+\end{frame}
+
+
+
+
+\end{document}

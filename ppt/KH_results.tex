@@ -1,0 +1,134 @@
+\documentclass{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\usepackage{graphicx}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+
+\title{Applying MAM to Active Lattice Gas}
+\author{Shih-Huan Huang}
+\institute{}
+\date{\today}
+
+\begin{document}
+
+% \begin{frame}
+%   \titlepage
+% \end{frame}
+
+% \begin{frame}{Kourbane-Houssene et al. 2018}
+%   \begin{equation}
+%     \dot\rho=\nabla^2\rho-Pe\,\nabla[m(1-\rho)]
+%   \end{equation}
+  
+%   \begin{equation}
+%     \dot m=\nabla^2 m-Pe\,\nabla[\rho(1-\rho)]-2m
+%   \end{equation}
+%   \begin{itemize}
+%   \item In 1D, $\nabla=\partial_y$, and $\nabla^2=\partial_y^2$.
+%   \end{itemize}
+% \end{frame}
+
+% \begin{frame}{Macroscopic fluctuation theory [Agranov et al. 2022]}
+%   \begin{equation}
+%     H=\int dy\; f(\rho,m,p_\rho,p_m)
+%   \end{equation}
+  
+%   \begin{equation}
+%   \begin{aligned}
+%     f&={}(\nabla p_\rho) \big(Pe \cdot m(1-\rho) - \nabla \rho\big)+ (\nabla p_m) \big( Pe \cdot \rho(1-\rho) -\nabla m  \big)\\
+%      & + \begin{pmatrix} \nabla p_\rho \\ \nabla p_m \end{pmatrix}^T \underline{C} \begin{pmatrix} \nabla p_\rho \\ \nabla p_m \end{pmatrix} + 2\rho \sinh^2p_m-m\sinh 2 p_m
+%   \end{aligned}
+%   \end{equation}
+%   with $C_{11}=\rho(1-\rho), C_{22}=\rho-m^2, C_{12}=C_{21}=m(1-\rho)$.
+% \end{frame}
+
+% \begin{frame}{Macroscopic fluctuation theory (continued)}
+%   \begin{equation}
+%     \frac{\delta H}{\delta p_\rho}=\dot\rho=-\partial_y\!\left[Pe\,m(1-\rho)-\rho'+2\left(C_{11}p_\rho'+C_{12}p_m'\right)\right].
+%   \end{equation}
+%   \begin{equation}
+%     \begin{aligned}
+%     \frac{\delta H}{\delta p_m} =\dot m= -\partial_y\!\left[ Pe\,\rho(1-\rho)-m' + 2(C_{12}p_\rho'+C_{22}p_m') \right]\\
+%      + 2\rho \sinh(2p_m) - 2m \cosh(2p_m)
+%     \end{aligned}
+%   \end{equation}
+%   \begin{equation}
+%     \begin{aligned}
+%     \frac{\delta H}{\delta \rho} =-\dot p_\rho= p_\rho'' - Pe \cdot m \, p_\rho' + Pe(1-2\rho)p_m' + (1-2\rho)(p_\rho')^2\\
+%      - 2m \, p_\rho' p_m'+ (p_m')^2+2\sinh^2p_m
+%     \end{aligned}
+%   \end{equation}
+%   \begin{equation}
+%     \frac{\delta H}{\delta m} =-\dot p_m= p_m'' + Pe(1-\rho)p_\rho'  + 2(1-\rho)p_\rho' p_m'- 2m(p_m')^2- \sinh 2p_m
+%   \end{equation}
+% \end{frame}
+
+\begin{frame}{Microscopic model and hydrodynamic phase diagram}
+  \begin{center}
+  \includegraphics[width=0.85\linewidth]{ppt/figures_KH/model.png}
+  
+  [Agranov et al. 2022, Kourbane-Houssene et al. 2018]
+  \end{center}
+  \begin{center}
+  \includegraphics[width=0.9\linewidth]{ppt/figures_KH/MIPS_Phase_Diagram.png}
+  \end{center}
+  
+\end{frame}
+
+
+\begin{frame}{Instanton}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{ppt/figures_KH/upward_Lx1_Ly300_N3200h0.05Pe6.0_rho_00.55.png}
+        % \includegraphics[width=\textwidth]{ppt/figures_KH/nucleation_Pe6.0_rho0.55_L600.png}
+        \medskip
+        Nucleation
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+        \includegraphics[width=\textwidth]{ppt/figures_KH/upward_Lx1_Ly300_N1000h0.05Pe6.0_rho_00.55.png}
+        % \includegraphics[width=\textwidth]{ppt/figures_KH/evaporation_Pe6.0_rho0.55_L600.png}
+        % \includegraphics[width=\textwidth]{ppt/figures_KH/evaporation_Pe6.0_rho0.55_L650.png}
+        % \includegraphics[width=\textwidth]{ppt/figures_KH/evaporation_Pe6.0_rho0.55_L850.png}
+        \medskip
+        Evaporation  
+      \begin{itemize}
+      \item $s$ is the normaliszed arc-length.
+      \end{itemize}
+    \end{column}
+
+  \end{columns}
+    
+\end{frame}
+
+\begin{frame}{Nucleation}
+  \begin{columns}[T]
+    \begin{column}{0.7\textwidth}
+      \centering
+        \includegraphics[width=\textwidth]{ppt/figures_KH/nucleation_size.png}
+    \end{column}
+    % \begin{column}{0.4\textwidth}
+      
+    % \end{column}
+    \end{columns}
+
+\end{frame}
+
+\begin{frame}{Evaporation}
+  \begin{columns}[T]
+    \begin{column}{0.7\textwidth}
+      \centering
+        \includegraphics[width=\textwidth]{ppt/figures_KH/evaporation_size.png}
+    \end{column}
+    % \begin{column}{0.4\textwidth}
+      
+      
+    % \end{column}
+    \end{columns}
+
+\end{frame}
+
+\end{document}

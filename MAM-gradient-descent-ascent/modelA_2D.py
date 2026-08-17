@@ -92,7 +92,7 @@ for col in range(N_space):
 	# A: second order + stab on diagonal
 	A_banded[col, 2, :] = 1. + 3*r/2. + stab
 	A_banded[col, 2, Ncopy-2] = 1. + r + stab
-	A_banded[col, 2, Ncopy-1] = 1. + stab
+	A_banded[col, 2, Ncopy-1] = 1. #+ stab
 
 	# 2. First upper diagonal
 	A_banded[col, 1, 1:] = -2*r
@@ -107,7 +107,7 @@ for col in range(N_space):
 	# 1. Main diagonal
 	B_banded[col, 0, :] = 1. + 3*r/2. + stab
 	B_banded[col, 0, 1] = 1. + r + stab
-	B_banded[col, 0, 0] = 1.0 + stab 
+	B_banded[col, 0, 0] = 1.0 #+ stab 
 
 	# 2. First lower diagonal
 	B_banded[col, 1, :-1] = -2*r

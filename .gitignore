@@ -10,22 +10,22 @@ KHcheckpoints/
 
 *.png
 
-*.pdf
+# *.pdf
 
-*.tex
+# *.tex
 
 *.ipynb
 
-*.aux
+# *.aux
 
-*.log
+# *.log
 
-*.out
+# *.out
 
-*.snm
+# *.snm
 
-*.toc
+# *.toc
 
-*.nav
+# *.nav
 
 local.txt

@@ -204,7 +204,7 @@ def animate_any_boxes(rho, theta, filename="boxes_evolution.mp4", dnu=None, skip
 """ Start MAM """
 ##############################
 
-resume_file = "checkpoints/modelB/checkpoint_local.npz"
+resume_file = "checkpoints/modelB/checkpoint_b_2d_5_5.npz"
 if os.path.exists(resume_file):
 	data = np.load(resume_file)
 	rho = data['rho']
