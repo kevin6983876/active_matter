@@ -4,6 +4,7 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import fft as sp_fft
+import scipy.ndimage as ndimage
 
 start_time = time.time()
 PI = math.pi
@@ -16,7 +17,7 @@ ds  = s[1]-s[0]
 dnu = s[1]-s[0]
 Pe = 6.0   
 upward = True 
-rho_0 = 0.45
+rho_0 = 0.55
 dtau = 0.1 
 
 # theoretical spinodal points
@@ -57,7 +58,22 @@ def relax_kh_physical_states(rho_state, m_state, tol=1e-8, max_steps=10000000):
             rho_change = np.max(np.abs(rho_2d - rho_old))
             m_change   = np.max(np.abs(m_2d - m_old))
             print(f"   [Step {step:5d}] |rho change|_inf = {rho_change:.2e} |m change|_inf = {m_change:.2e}")
-                       
+            fig_per_step = plt.figure(figsize=(2,4),layout='constrained')
+            ax_r1 = fig_per_step.add_subplot(211)
+            m_unrelax = fig_per_step.add_subplot(212)
+
+            fig_per_step.suptitle(f"t={step*dt_relax}")
+            ax_r1.set_title("rho")
+            m_unrelax.set_title("m")
+
+            # 3. 畫 1D 截面圖 (切在中間的 X 軸上，觀察 y 方向的介面變化)
+            mid_x = Lx // 2
+            ax_r1.plot(rho_2d.real[:, mid_x], '-', label='rho', color='black')
+            ax_r1.set_ylim(0,1)
+            m_unrelax.plot(m_2d.real[:, mid_x], '-', label='m ', color='blue')
+            m_unrelax.set_ylim(-0.1,0.1)
+            relax_plot_name = f'relaxed_states_Ly{Ly}_Lx{Lx}_2bump_seed{my_seed}_step{step}.png'
+            plt.savefig(relax_plot_name, dpi=150, facecolor='white')
             if rho_change < tol and m_change < tol:
                 print(f"✅ 成功！第 {step} 步抵達 KH2018 物理穩態！")
                 break
@@ -67,122 +83,150 @@ def relax_kh_physical_states(rho_state, m_state, tol=1e-8, max_steps=10000000):
 
 
 # ==========================================
-# 1. 將您的 JSON 資料定義在清單中
-# ==========================================
-import json
-with open(f'KHcheckpoints/KH_input/relaxation_filenamesPe{int(Pe)}rho{rho_0:.2f}.json', 'r') as f:
-    json_data = json.load(f)
-
-# 篩選出 h=0.1，且 type 為 smooth 或是 sharp 的資料
-run_configs = [c for c in json_data if c["h"] == 0.05 and c["type"] in ["smooth", "sharp"]]
-
-print(f"[*] 共篩選出 {len(run_configs)} 個 h=0.1 的設定等待執行。")
-
-# ==========================================
 # 2. 開始批次執行主迴圈
 # ==========================================
-for config in run_configs:
-    Ly = int(config["N_x"])
-    h = config["h"]
-    init_type = config["type"]
-    current_filename = config["filename"]
-    if os.path.exists(f'KHcheckpoints/relaxation_Pe{int(Pe)}_{rho_0:.2f}/{current_filename}.npz') == False:
-        print(f"\n{'='*50}")
-        print(f"🚀 開始執行: {current_filename} | Ly={Ly}, h={h}, type={init_type}")
-        print(f"{'='*50}")
+Ly = 400
+h = 0.05
+init_type = 'KHcheckpoints/rho_0.5500_400_profile_numerical.npz'
+current_filename = 'test_20260810'
+# if os.path.exists(f'KHcheckpoints/relaxation_Pe{int(Pe)}_{rho_0:.2f}/{current_filename}.npz') == True:
+for seed_index in range(10):
+    print(f"\n{'='*50}")
+    print(f"🚀 開始執行: {current_filename} | Ly={Ly}, h={h}, type={init_type}")
+    print(f"{'='*50}")
+    
+    # --- A. 根據當前 Ly 重新建立網格與 k-space 變數 (確保維度正確) ---
+    kx = 2 * PI * sp_fft.fftfreq(Lx, d=h)
+    ky = 2 * PI * sp_fft.fftfreq(Ly, d=h)
+    if np.isscalar(kx) or kx.size == 1:
+        kx = np.atleast_1d(kx)
+    if np.isscalar(ky) or ky.size == 1:
+        ky = np.atleast_1d(ky)
         
-        # --- A. 根據當前 Ly 重新建立網格與 k-space 變數 (確保維度正確) ---
-        kx = 2 * PI * sp_fft.fftfreq(Lx, d=h)
-        ky = 2 * PI * sp_fft.fftfreq(Ly, d=h)
-        if np.isscalar(kx) or kx.size == 1:
-            kx = np.atleast_1d(kx)
-        if np.isscalar(ky) or ky.size == 1:
-            ky = np.atleast_1d(ky)
-            
-        KY, KX = np.meshgrid(ky, kx, indexing='ij')   
-        k2_2d = KX**2 + KY**2
+    KY, KX = np.meshgrid(ky, kx, indexing='ij')   
+    k2_2d = KX**2 + KY**2
+    
+    y_coords = np.arange(Ly)
+    x_coords = np.arange(Lx)
+    Y, X = np.meshgrid(y_coords, x_coords, indexing='ij')
+
+    rho_ref = rho_0 * np.ones((Ly, Lx), dtype=complex)
+    # --- B. 根據 type 決定初始 rho1 ---
+    if init_type == "smooth":
+        rho1 = rho_0 * np.ones((Ly, Lx), dtype=complex)
+    
+    elif init_type == "sharp":
+        W = Ly / 2.0
+        interface_thickness = 2.0  # 介面的平滑度
+        # print(interface_thickness, '介面厚度，請確認是否足夠平滑以避免 FFT 導數爆炸')
+        profile = 0.5 * (np.tanh((Y - (Ly/2.0 - W/2.0)) / interface_thickness) - 
+                        np.tanh((Y - (Ly/2.0 + W/2.0)) / interface_thickness))
         
-        y_coords = np.arange(Ly)
-        x_coords = np.arange(Lx)
-        Y, X = np.meshgrid(y_coords, x_coords, indexing='ij')
+        rho1 = profile + 0j
+        if rho_0 > 0.5:
+            rho1 = (rho1 * (1 - rho_0) * 2 + 2 * rho_0 - 1) / np.mean(rho1 * (1 - rho_0) * 2 + 2 * rho_0 - 1) * rho_0
+        else:
+            rho1 = rho1 / np.mean(rho1) * rho_0
+    else:
+        data = np.load(init_type)
+        rho1 = data['rho_profile']
+        time_array = data['time_array']
+        ## change the shape of rho2 from (N,) to (N,1)
+        # 檢查大小是否相同
+        if rho1.shape != rho_ref.flatten().shape:
+            # 建立一個新的 x 軸 (時間陣列)，長度與 rho1 相同，範圍與原始 time_array 相同
+            new_time_array = np.linspace(time_array[0], time_array[-1], len(rho_ref.flatten()))
+            # 進行插值：以新的時間陣列來重新採樣 rho2
+            rho1 = np.interp(new_time_array, time_array, rho1)
+        rho1 = rho1.reshape(-1,1)
 
-        # --- B. 根據 type 決定初始 rho1 ---
-        if init_type == "smooth":
-            rho1 = rho_0 * np.ones((Ly, Lx), dtype=complex)
+
+    # --- C. 初始化 m1 ---
+    rho1_k = sp_fft.fft2(rho1.real)
+    grad_rho1 = sp_fft.ifft2(1j * KY * rho1_k).real
+    m1 = np.zeros((Ly, Lx), dtype=complex)
+    m1_real = (1.0 / Pe) * grad_rho1 / (1.0 - rho1.real)
+    noise_amplitude = 1e-1  # 雜訊強度，建議從很小的值 (如 1e-3 或 1e-4) 開始測試
+
+    # 1. 產生標準常態分佈的純白雜訊
+    my_seed = 42+seed_index  
+    np.random.seed(my_seed)
+    raw_noise = np.random.normal(loc=0.0, scale=1.0, size=(Ly, Lx))
+
+    # 2. 使用高斯濾波器抹除高頻成分 (sigma 值越大，雜訊越平滑，波長越長)
+    # 這裡的 sigma = 2.0 代表在網格點上的平滑半徑，可根據你的 interface_thickness 調整
+    smoothed_noise = ndimage.gaussian_filter(raw_noise, sigma=2.0)
+
+    # 3. 將雜訊疊加到 m1_real 上 (確保平均值為 0，不影響總體通量)
+    smoothed_noise = smoothed_noise - np.mean(smoothed_noise)
+    m1_real = m1_real + noise_amplitude * smoothed_noise
+    m1 = m1_real + 0j
+    # np.random.seed(my_seed)
+
+    # # 1. 生成原始白雜訊
+    # raw_noise = np.random.normal(0, 1, (Ly, Lx))
+
+    # # 2. 轉換到 K-space
+    # noise_k = sp_fft.fft2(raw_noise)
+
+    # # 3. 殺死所有破壞 L/2 對稱性的奇數頻率 (Y軸方向)
+    # noise_k[1::2, :] = 0.0 + 0.0j
+
+    # # 4. 轉回實數空間
+    # sym_noise = sp_fft.ifft2(noise_k).real
+
+    # # 5. 標準化與疊加
+    # sym_noise = sym_noise - np.mean(sym_noise)
+    # if np.std(sym_noise) > 0:
+    #     sym_noise = sym_noise / np.std(sym_noise)
+
+    # m1_real = m1_real + noise_amplitude * sym_noise
+    # m1 = m1_real + 0j
+    
+    print('rho1 mean:', np.mean(rho1), 'm1 mean:', np.mean(m1))
+    
+    # 紀錄未放鬆前的狀態供後續對比
+    rho1_unrelaxed = rho1.copy()
+    m1_unrelaxed = m1.copy()
+
+    # --- D. 執行放鬆 (Relaxation) ---
+    print("--- 放鬆起點 (rho1, m1) ---")
+    rho1, m1 = relax_kh_physical_states(rho1, m1, max_steps=800000)
+
+    # --- E. 存檔 npz ---
+    out_dir = f'KHcheckpoints/relaxation_Pe{int(Pe)}_{rho_0}'
+    if not os.path.exists(out_dir):
+        os.makedirs(out_dir)
         
-        elif init_type == "sharp":
-            W = Ly / 2.0
-            interface_thickness = 2.0  # 介面的平滑度
-            # print(interface_thickness, '介面厚度，請確認是否足夠平滑以避免 FFT 導數爆炸')
-            profile = 0.5 * (np.tanh((Y - (Ly/2.0 - W/2.0)) / interface_thickness) - 
-                            np.tanh((Y - (Ly/2.0 + W/2.0)) / interface_thickness))
-            
-            rho1 = profile + 0j
-            if rho_0 > 0.5:
-                rho1 = (rho1 * (1 - rho_0) * 2 + 2 * rho_0 - 1) / np.mean(rho1 * (1 - rho_0) * 2 + 2 * rho_0 - 1) * rho_0
-            else:
-                rho1 = rho1 / np.mean(rho1) * rho_0
+    npz_path = f"{out_dir}/{current_filename}.npz"
+    np.savez(npz_path, rho1=rho1, rho1_unrelaxed=rho1_unrelaxed, m1=m1, m1_unrelaxed=m1_unrelaxed)
+    fig = plt.figure(figsize=(4,4),layout='constrained')
+    ax_r1 = fig.add_subplot(221)
+    ax_r2 = fig.add_subplot(222)
+    m_unrelax = fig.add_subplot(223)
+    m_relax = fig.add_subplot(224)
 
-        # --- C. 初始化 m1 ---
-        rho1_k = sp_fft.fft2(rho1.real)
-        grad_rho1 = sp_fft.ifft2(1j * KY * rho1_k).real
-        m1 = np.zeros((Ly, Lx), dtype=complex)
-        m1_real = (1.0 / Pe) * grad_rho1 / (1.0 - rho1.real)
-        m1 = m1_real + 0j
-        
-        print('rho1 mean:', np.mean(rho1), 'm1 mean:', np.mean(m1))
-        
-        # 紀錄未放鬆前的狀態供後續對比
-        rho1_unrelaxed = rho1.copy()
-        m1_unrelaxed = m1.copy()
 
-        # --- D. 執行放鬆 (Relaxation) ---
-        print("--- 放鬆起點 (rho1, m1) ---")
-        rho1, m1 = relax_kh_physical_states(rho1, m1, max_steps=10000000)
+    ax_r1.set_title("Unrelaxed rho")
+    m_unrelax.set_title("Unrelaxed m")
+    ax_r2.set_title("Relaxed rho")
+    m_relax.set_title("Relaxed m")
 
-        # --- E. 存檔 npz ---
-        out_dir = f'KHcheckpoints/relaxation_Pe{int(Pe)}_{rho_0}'
-        if not os.path.exists(out_dir):
-            os.makedirs(out_dir)
-            
-        npz_path = f"{out_dir}/{current_filename}.npz"
-        np.savez(npz_path, rho1=rho1, rho1_unrelaxed=rho1_unrelaxed, m1=m1, m1_unrelaxed=m1_unrelaxed)
-        fig_relax, (ax_r1, ax_r2, ax_r3) = plt.subplots(1, 3, figsize=(15, 4), layout='constrained')
+    # 3. 畫 1D 截面圖 (切在中間的 X 軸上，觀察 y 方向的介面變化)
+    mid_x = Lx // 2
+    ax_r1.plot(rho1_unrelaxed.real[:, mid_x], '-', label='rho1 (Start)', color='black')
+    ax_r1.set_ylim(0,1)
+    ax_r2.plot(rho1.real[:, mid_x], '-', label='rho2 (End)', color='black')
+    ax_r2.set_ylim(0,1)
+    m_unrelax.plot(m1_unrelaxed.real[:, mid_x], '-', label='m (Start)', color='blue')
+    m_unrelax.set_ylim(-0.1,0.1)
+    m_relax.plot(m1.real[:, mid_x], '-', label='m (End)', color='blue')
+    m_relax.set_ylim(-0.1,0.1)
 
-        # 1. 畫 rho1 的 2D 熱圖
-        im_r1 = ax_r1.imshow(rho1_unrelaxed.real, cmap='bwr', vmin=-1.5, vmax=1.5, origin='lower', aspect='auto')
-        ax_r1.set_title("Relaxed Initial State (rho1)")
-        ax_r1.set_xlabel("x index")
-        ax_r1.set_ylabel("y index")
-        fig_relax.colorbar(im_r1, ax=ax_r1, shrink=0.8, label=r"$\rho$")
+    # 儲存圖片
+    relax_plot_name = f'relaxed_states_Ly{Ly}_Lx{Lx}_seed{my_seed}_2_bump.png'
+    plt.savefig(relax_plot_name, dpi=150, facecolor='white')
+    plt.close(fig)
+    print(f"[*] Saved relaxed states plot to: {relax_plot_name}")
 
-        # 2. 畫 rho2 的 2D 熱圖
-        im_r2 = ax_r2.imshow(rho1.real, cmap='bwr', vmin=-1.5, vmax=1.5, origin='lower', aspect='auto')
-        ax_r2.set_title("Relaxed Final State (rho2)")
-        ax_r2.set_xlabel("x index")
-        ax_r2.set_ylabel("y index")
-        fig_relax.colorbar(im_r2, ax=ax_r2, shrink=0.8, label=r"$\rho$")
-
-        # 3. 畫 1D 截面圖 (切在中間的 X 軸上，觀察 y 方向的介面變化)
-        mid_x = Lx // 2
-        ax_r3.plot(rho1_unrelaxed.real[:, mid_x], 'o-', label='rho1 (Start)', color='blue', markersize=4)
-        ax_r3.plot(rho1.real[:, mid_x], 's-', label='rho2 (End)', color='red', markersize=4)
-        ax_r3.axhline(0, color='black', linestyle='--', alpha=0.5)
-        ax_r3.axhline(1, color='gray', linestyle=':', alpha=0.5)
-        ax_r3.axhline(-1, color='gray', linestyle=':', alpha=0.5)
-        ax_r3.set_title(f"1D Cross-section along Y (at x={mid_x})")
-        ax_r3.set_xlabel("y index")
-        ax_r3.set_ylabel(r"Density $\rho$")
-        ax_r3.legend()
-
-        # 儲存圖片
-        relax_plot_name = f'relaxed_states_Ly{Ly}_Lx{Lx}.png'
-        plt.savefig(relax_plot_name, dpi=150, facecolor='white')
-        plt.close(fig_relax)
-        print(f"[*] Saved relaxed states plot to: {relax_plot_name}")
-
-        print(f"[*] 儲存資料至: {npz_path}")
-
-print(f"\n{'='*50}")
-print(f"🎉 全部批次任務執行完畢！總耗時: {time.time() - start_time:.2f} 秒。")
-print(f"{'='*50}")
+    print(f"[*] 儲存資料至: {npz_path}")

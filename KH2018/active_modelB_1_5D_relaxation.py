@@ -16,7 +16,7 @@ ds  = s[1]-s[0]
 dnu = s[1]-s[0]
 Pe = 6.0   
 upward = True 
-rho_0 = 0.45
+rho_0 = 0.55
 dtau = 0.1 
 
 # theoretical spinodal points
@@ -74,9 +74,9 @@ with open(f'KHcheckpoints/KH_input/relaxation_filenamesPe{int(Pe)}rho{rho_0:.2f}
     json_data = json.load(f)
 
 # 篩選出 h=0.1，且 type 為 smooth 或是 sharp 的資料
-run_configs = [c for c in json_data if c["h"] == 0.05 and c["type"] in ["smooth", "sharp"]]
+run_configs = [c for c in json_data if c["h"] == 0.025 and c["type"] in ["smooth", "sharp"]]
 
-print(f"[*] 共篩選出 {len(run_configs)} 個 h=0.1 的設定等待執行。")
+print(f"[*] 共篩選出 {len(run_configs)} 個 h=0.025 的設定等待執行。")
 
 # ==========================================
 # 2. 開始批次執行主迴圈
@@ -150,14 +150,14 @@ for config in run_configs:
         fig_relax, (ax_r1, ax_r2, ax_r3) = plt.subplots(1, 3, figsize=(15, 4), layout='constrained')
 
         # 1. 畫 rho1 的 2D 熱圖
-        im_r1 = ax_r1.imshow(rho1_unrelaxed.real, cmap='bwr', vmin=-1.5, vmax=1.5, origin='lower', aspect='auto')
+        im_r1 = ax_r1.imshow(rho1_unrelaxed.real, cmap='bwr', vmin=-0, vmax=1.0, origin='lower', aspect='auto')
         ax_r1.set_title("Relaxed Initial State (rho1)")
         ax_r1.set_xlabel("x index")
         ax_r1.set_ylabel("y index")
         fig_relax.colorbar(im_r1, ax=ax_r1, shrink=0.8, label=r"$\rho$")
 
         # 2. 畫 rho2 的 2D 熱圖
-        im_r2 = ax_r2.imshow(rho1.real, cmap='bwr', vmin=-1.5, vmax=1.5, origin='lower', aspect='auto')
+        im_r2 = ax_r2.imshow(rho1.real, cmap='bwr', vmin=-0, vmax=1.0, origin='lower', aspect='auto')
         ax_r2.set_title("Relaxed Final State (rho2)")
         ax_r2.set_xlabel("x index")
         ax_r2.set_ylabel("y index")

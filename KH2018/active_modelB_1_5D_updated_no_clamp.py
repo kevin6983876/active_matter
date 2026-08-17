@@ -440,22 +440,40 @@ if os.path.exists(relaxed_file):
 elif os.path.exists(relaxed_file_rho1):
     data1 = np.load(relaxed_file_rho1)
     data2 = np.load(relaxed_file_rho2)
-    rho1 = data1['rho1']
+    rho_ref = np.ones((Ly, Lx), dtype=complex)
+    if 'profile' in relaxed_file_rho1:
+        rho1 = data1['rho_profile']
+        time_array = data1['time_array']
+        ## change the shape of rho2 from (N,) to (N,1)
+        # 檢查大小是否相同
+        if rho1.shape != rho_ref.flatten().shape:
+            # 建立一個新的 x 軸 (時間陣列)，長度與 rho1 相同，範圍與原始 time_array 相同
+            new_time_array = np.linspace(time_array[0], time_array[-1], len(rho_ref.flatten()))
+            # 進行插值：以新的時間陣列來重新採樣 rho2
+            rho1 = np.interp(new_time_array, time_array, rho1)
+    else:
+        rho1 = data1['rho1']
+        print('unchanged')
+        print(rho1.shape)
     if 'profile' in relaxed_file_rho2:
         rho2 = data2['rho_profile']
         time_array = data2['time_array']
         ## change the shape of rho2 from (N,) to (N,1)
         # 檢查大小是否相同
-        if rho2.shape != rho1.flatten().shape:
+        if rho2.shape != rho_ref.flatten().shape:
             # 建立一個新的 x 軸 (時間陣列)，長度與 rho1 相同，範圍與原始 time_array 相同
-            new_time_array = np.linspace(time_array[0], time_array[-1], len(rho1.flatten()))
+            new_time_array = np.linspace(time_array[0], time_array[-1], len(rho_ref.flatten()))
             # 進行插值：以新的時間陣列來重新採樣 rho2
             rho2 = np.interp(new_time_array, time_array, rho2)
-            
     else:
         rho2 = data2['rho1']
     # rho2 = np.roll(rho2, shift=Ly//4, axis=0)
-    m1 = data1['m1']
+    if 'profile' in relaxed_file_rho1:
+        m1 = np.gradient(rho1, new_time_array, edge_order=2)/(Pe*(1-rho1))
+        rho1 = rho1.reshape(-1,1)
+        m1 = m1.reshape(-1,1)
+    else:
+        m1 = data1['m1']
     if 'profile' in relaxed_file_rho2:
         m2 = np.gradient(rho2, new_time_array, edge_order=2)/(Pe*(1-rho2))
         rho2 = rho2.reshape(-1,1)
@@ -488,14 +506,25 @@ if previous_data == True:
 
         # extract rho and theta from 0 to 0.9*T_old
         extract_frames = int(extract_ratio * Ncopy_old)
-        # rho_old = rho_old[:extract_frames,:,:]
-        # m_old = m_old[:extract_frames,:,:]
-        # p_rho_old = p_rho_old[:extract_frames,:,:]
-        # p_m_old = p_m_old[:extract_frames,:,:]
-        rho_old = rho_old[int(round((1-extract_ratio)*Ncopy_old)):,:,:]
-        m_old = m_old[int(round((1-extract_ratio)*Ncopy_old)):,:,:]
-        p_rho_old = p_rho_old[int(round((1-extract_ratio)*Ncopy_old)):,:,:]
-        p_m_old = p_m_old[int(round((1-extract_ratio)*Ncopy_old)):,:,:]
+        rho_old = rho_old[:extract_frames,:,:]
+        m_old = m_old[:extract_frames,:,:]
+        p_rho_old = p_rho_old[:extract_frames,:,:]
+        p_m_old = p_m_old[:extract_frames,:,:]
+        # rho_old = rho_old[int(round((1-extract_ratio)*Ncopy_old)):,:,:]
+        # m_old = m_old[int(round((1-extract_ratio)*Ncopy_old)):,:,:]
+        # p_rho_old = p_rho_old[int(round((1-extract_ratio)*Ncopy_old)):,:,:]
+        # p_m_old = p_m_old[int(round((1-extract_ratio)*Ncopy_old)):,:,:]
+        # # --- 定義切分點 ---
+        # # 前面 50% 的終點
+        # idx_45 = int(round(0.4 * Ncopy_old))
+        # # 後面 20% 的起點 (即從 0.8 開始)
+        # idx_75 = int(round(0.8 * Ncopy_old))
+
+        # # --- 使用 np.concatenate 將 0.0~0.5 與 0.8~1.0 的部分拼接 ---
+        # rho_old = np.concatenate((rho_old[:idx_45, :, :], rho_old[idx_75:, :, :]), axis=0)
+        # m_old = np.concatenate((m_old[:idx_45, :, :], m_old[idx_75:, :, :]), axis=0)
+        # p_rho_old = np.concatenate((p_rho_old[:idx_45, :, :], p_rho_old[idx_75:, :, :]), axis=0)
+        # p_m_old = np.concatenate((p_m_old[:idx_45, :, :], p_m_old[idx_75:, :, :]), axis=0)
         Ncopy_old = extract_frames
         T_old = T_old * extract_ratio
 
@@ -573,24 +602,81 @@ else:
             m[j,:,:] = linear_m + bump
     else:
         # deterministically set the initial condition
-        amp = 0.4
+        # amp = 0.4
         y_coords = np.arange(Ly)
         x_coords = np.arange(Lx)
         Y, X = np.meshgrid(y_coords, x_coords, indexing='ij')
 
-        # randomly set the initial condition
+        # # randomly set the initial condition
+        # noise_amp = 0.0  # noise amplitude
+        # np.random.seed(42 if Lx == 1 else None)
+
+        # for j in range(1,Ncopy-1):
+        #     tt = float(j)/Ncopy
+        #     linear_rho = rho1*(1-tt) + tt*rho2
+        #     bump = noise_amp*np.random.normal(0, 1, size=(Ly,Lx))*np.sin(PI*tt)
+        #     rho[j,:,:] = linear_rho+bump
+        #     linear_m = m1*(1-tt) + tt*m2
+        #     bump = noise_amp*np.random.normal(0, 1, size=(Ly,Lx))*np.sin(PI*tt)
+        #     m[j,:,:] = linear_m+bump
+        from scipy.ndimage import shift
+
         noise_amp = 0.0  # noise amplitude
         np.random.seed(42 if Lx == 1 else None)
 
-        for j in range(1,Ncopy-1):
-            tt = float(j)/Ncopy
-            linear_rho = rho1*(1-tt) + tt*rho2
-            bump = noise_amp*np.random.normal(0, 1, size=(Ly,Lx))*np.sin(PI*tt)
-            rho[j,:,:] = linear_rho+bump
-            linear_m = m1*(1-tt) + tt*m2
-            bump = noise_amp*np.random.normal(0, 1, size=(Ly,Lx))*np.sin(PI*tt)
-            m[j,:,:] = linear_m+bump
-    
+        # --- 1. 計算背景密度與分離波峰 ---
+        # 假設你的 2-bump 分佈在上下兩半，且背景密度約為平均值
+        rho_00 = np.mean(rho1)
+        delta_rho = rho1 - rho_00  # 只提取「波峰」的波動部分
+
+        # 建立遮罩 (Mask) 將空間切成上下兩半 (假設波峰分別在 Ly/4 與 3Ly/4)
+        mask_top = np.zeros_like(rho1)
+        mask_top[:Ly//2, :] = 1.0
+        mask_bot = 1.0 - mask_top
+
+        delta_rho_top = delta_rho * mask_top
+        delta_rho_bot = delta_rho * mask_bot
+
+        m1_top = m1 * mask_top
+        m1_bot = m1 * mask_bot
+
+        # 決定最大平移距離：如果波峰在 Y=100 和 Y=300，要在 Y=200 合併，各需移動 Ly/4
+        max_shift = Ly / 4.0 
+
+        # --- 2. 構造平移合併的初始路徑 ---
+        for j in range(1, Ncopy-1):
+            tt = float(j) / Ncopy
+            
+            # 計算當下這一步該平移多少像素
+            current_shift = max_shift * tt
+            
+            # 利用 ndimage.shift 進行空間平移 (shift 參數為 [Y方向, X方向])
+            # 上半部波峰往下 (+Y) 移，下半部波峰往上 (-Y) 移
+            shifted_rho_top = shift(delta_rho_top, shift=(-current_shift, 0), mode='wrap')
+            shifted_rho_bot = shift(delta_rho_bot, shift=(+current_shift, 0), mode='wrap')
+            # shifted_rho_top = shift(delta_rho_top, shift=(current_shift, 0), mode='wrap')
+            # shifted_rho_bot = shift(delta_rho_bot, shift=(-current_shift, 0), mode='wrap')
+            
+            # 組合出「平移合併中」的密度分佈
+            rho_merged = rho_00 + shifted_rho_top + shifted_rho_bot
+            
+            # 關鍵：將「平移構造的狀態」與「真實的終點 rho2」進行線性混合
+            # 這樣既能保持波峰靠近的拓樸特徵，又能確保最終完美抵達 rho2
+            linear_rho = (1 - tt) * rho_merged + tt * rho2
+            
+            bump = noise_amp * np.random.normal(0, 1, size=(Ly, Lx)) * np.sin(np.pi * tt)
+            rho[j, :, :] = linear_rho + bump
+            
+            # --- 同樣對動量場 m 做平移處理 ---
+            shifted_m_top = shift(m1_top, shift=(-current_shift, 0), mode='wrap')
+            shifted_m_bot = shift(m1_bot, shift=(+current_shift, 0), mode='wrap')
+            # shifted_m_top = shift(m1_top, shift=(current_shift, 0), mode='wrap')
+            # shifted_m_bot = shift(m1_bot, shift=(-current_shift, 0), mode='wrap')
+            m_merged = shifted_m_top + shifted_m_bot
+            
+            linear_m = (1 - tt) * m_merged + tt * m2
+            bump_m = noise_amp * np.random.normal(0, 1, size=(Ly, Lx)) * np.sin(np.pi * tt)
+            m[j, :, :] = linear_m + bump_m
         
 U_rho = rho + p_rho
 U_m = m + p_m	
@@ -887,7 +973,7 @@ with open(f"KHcheckpoints/instanton_Pe{int(Pe)}_{rho_0}_{direction}/Ly{Ly}_N{Nco
             im = ax1.pcolormesh(t_edges, y_edges, rho_slice, 
                             cmap='jet', 
                             shading='flat',
-                            vmin=0.5, vmax=0.96)
+                            vmin=0.4, vmax=0.96)
             cbar = fig.colorbar(im, ax=ax1, shrink=0.8)
             cbar.set_label(r'$\rho(x_{mid}, y, t)$', fontsize=20)
             ax1.tick_params(axis='both', which='major', labelsize=15)
