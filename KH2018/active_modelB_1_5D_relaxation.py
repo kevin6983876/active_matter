@@ -9,6 +9,7 @@ start_time = time.time()
 PI = math.pi
 Lx = 1
 # h, Ly 將從 JSON 設定中讀取
+h= 0.1
 Ncopy = 400
 Tmax = 100.
 s = np.linspace(0, Tmax, Ncopy)
@@ -16,7 +17,7 @@ ds  = s[1]-s[0]
 dnu = s[1]-s[0]
 Pe = 6.0   
 upward = True 
-rho_0 = 0.55
+rho_0 = 0.45
 dtau = 0.1 
 
 # theoretical spinodal points
@@ -74,9 +75,10 @@ with open(f'KHcheckpoints/KH_input/relaxation_filenamesPe{int(Pe)}rho{rho_0:.2f}
     json_data = json.load(f)
 
 # 篩選出 h=0.1，且 type 為 smooth 或是 sharp 的資料
-run_configs = [c for c in json_data if c["h"] == 0.025 and c["type"] in ["smooth", "sharp"]]
+run_configs = [c for c in json_data if c["h"] == h and c["type"] in ["smooth", "sharp"]]
+# run_configs = [c for c in json_data if c["filename"]=="relaxed_states_Pe5.0_34" or c["filename"]=="relaxed_states_Pe5.0_35"]
 
-print(f"[*] 共篩選出 {len(run_configs)} 個 h=0.025 的設定等待執行。")
+print(f"[*] 共篩選出 {len(run_configs)} 個 h={h} 的設定等待執行。")
 
 # ==========================================
 # 2. 開始批次執行主迴圈

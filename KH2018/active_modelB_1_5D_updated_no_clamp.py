@@ -215,9 +215,9 @@ def count_sign_flips(L_history, window=20):
     print('flips:', flips)
 
     # 如果翻轉次數超過 window 的一半，幾乎可以確定是高頻震盪
-    return flips > Ncopy*100
-def send_telegram(message):
-    token = "8377200529:AAGFhPlXSot0jXgxvvYutBK05XfJ2bCcVA4"
+    return flips > int(Ncopy/2)
+def send_telegram(message, bot_id=0):
+    token = bot_id
     chat_id = "8550439334" 
     try:
         requests.post(f"https://api.telegram.org/bot{token}/sendMessage", 
@@ -225,7 +225,7 @@ def send_telegram(message):
     except:
         pass
 def code_finish_note(file_name):
-    token = "8377200529:AAGFhPlXSot0jXgxvvYutBK05XfJ2bCcVA4"
+    token = "8860330366:AAErjVlBESmShiUcm4yBWhafdC1pEv-JaLA"
     chat_id = "8550439334"  
     message = f"{file_name} finished!"
     
@@ -237,7 +237,7 @@ def code_finish_note(file_name):
     except Exception as e:
         print(e)
 def code_start_note(file_name):
-    token = "8377200529:AAGFhPlXSot0jXgxvvYutBK05XfJ2bCcVA4"
+    token = "8860330366:AAErjVlBESmShiUcm4yBWhafdC1pEv-JaLA"
     chat_id = "8550439334"  
     message = f"{file_name} started!"
     
@@ -441,7 +441,9 @@ elif os.path.exists(relaxed_file_rho1):
     data1 = np.load(relaxed_file_rho1)
     data2 = np.load(relaxed_file_rho2)
     rho_ref = np.ones((Ly, Lx), dtype=complex)
-    if 'profile' in relaxed_file_rho1:
+    if 'profile.npy' in relaxed_file_rho1:
+        rho1 = np.load(relaxed_file_rho1).reshape(-1,1)
+    elif 'profile' in relaxed_file_rho1:
         rho1 = data1['rho_profile']
         time_array = data1['time_array']
         ## change the shape of rho2 from (N,) to (N,1)
@@ -453,9 +455,20 @@ elif os.path.exists(relaxed_file_rho1):
             rho1 = np.interp(new_time_array, time_array, rho1)
     else:
         rho1 = data1['rho1']
-        print('unchanged')
-        print(rho1.shape)
-    if 'profile' in relaxed_file_rho2:
+        if 'shift_pixels' in config:
+            shift_pixels = int(config['shift_pixels'])
+
+            # 1. 第一個系統：往右平移 (使用正號)
+            rho1_left = np.roll(rho1, shift_pixels, axis=0)
+
+            # 2. 第二個系統：往左平移 (使用負號)
+            rho1_right = np.roll(rho1, -shift_pixels, axis=0)
+
+            # 3. 上下合併成 (600, 1)
+            rho1 = np.vstack((rho1_left, rho1_right))
+    if 'profile.npy' in relaxed_file_rho2:
+        rho2 = np.load(relaxed_file_rho2).reshape(-1,1)
+    elif 'profile' in relaxed_file_rho2:
         rho2 = data2['rho_profile']
         time_array = data2['time_array']
         ## change the shape of rho2 from (N,) to (N,1)
@@ -465,16 +478,36 @@ elif os.path.exists(relaxed_file_rho1):
             new_time_array = np.linspace(time_array[0], time_array[-1], len(rho_ref.flatten()))
             # 進行插值：以新的時間陣列來重新採樣 rho2
             rho2 = np.interp(new_time_array, time_array, rho2)
+    
     else:
         rho2 = data2['rho1']
     # rho2 = np.roll(rho2, shift=Ly//4, axis=0)
-    if 'profile' in relaxed_file_rho1:
+    if 'profile.npy' in relaxed_file_rho1:
+        rho1_k = sp_fft.fft2(rho1)
+        grad_rho1 = sp_fft.ifft2(1j * KY * rho1_k).real
+        m1 = np.zeros((Ly, Lx), dtype=complex)
+        m1 = (1.0 / Pe) * grad_rho1 / (1.0 - rho1.real)
+    elif 'profile' in relaxed_file_rho1:
         m1 = np.gradient(rho1, new_time_array, edge_order=2)/(Pe*(1-rho1))
         rho1 = rho1.reshape(-1,1)
         m1 = m1.reshape(-1,1)
     else:
         m1 = data1['m1']
-    if 'profile' in relaxed_file_rho2:
+        if 'shift_pixels' in config:
+            # 1. 第一個系統：往右平移 (使用正號)
+            m1_left = np.roll(m1, shift_pixels, axis=0)
+
+            # 2. 第二個系統：往左平移 (使用負號)
+            m1_right = np.roll(m1, -shift_pixels, axis=0)
+
+            # 3. 上下合併成 (600, 1)
+            m1 = np.vstack((m1_left, m1_right))
+    if 'profile.npy' in relaxed_file_rho2:
+        rho2_k = sp_fft.fft2(rho2)
+        grad_rho2 = sp_fft.ifft2(1j * KY * rho2_k).real
+        m2 = np.zeros((Ly, Lx), dtype=complex)
+        m2 = (1.0 / Pe) * grad_rho2 / (1.0 - rho2.real)
+    elif 'profile' in relaxed_file_rho2:
         m2 = np.gradient(rho2, new_time_array, edge_order=2)/(Pe*(1-rho2))
         rho2 = rho2.reshape(-1,1)
         m2 = m2.reshape(-1,1)
@@ -497,12 +530,20 @@ if previous_data == True:
         data = np.load(initial_guess)
         rho_old = data['rho']
         m_old = data['m']
-        p_rho_old = data['p_rho']
-        p_m_old = data['p_m']
-        T_old = data['Tmax']
-        Ncopy_old = data['Ncopy']
-        Lx_old = data['Lx']
-        Ly_old = data['Ly']
+        if 'p_rho' in data:
+            p_rho_old = data['p_rho']
+            p_m_old = data['p_m']
+            T_old = data['Tmax']
+            Ncopy_old = data['Ncopy']
+            Lx_old = data['Lx']
+            Ly_old = data['Ly']
+        else:
+            p_rho_old = np.zeros_like(rho_old)
+            p_m_old = np.zeros_like(rho_old)
+            Ncopy_old = len(rho_old[:,0,0])
+            T_old = 1
+            Lx_old = Lx
+            Ly_old = 400
 
         # extract rho and theta from 0 to 0.9*T_old
         extract_frames = int(extract_ratio * Ncopy_old)
@@ -579,6 +620,31 @@ if previous_data == True:
         rho[Ncopy-1,:,:] = rho2
         m[0,:,:]       = m1
         m[Ncopy-1,:,:] = m2
+    # if 'shift_pixels' in config:
+    #     rho_top = rho[:,:Ly//2,:]
+    #     rho_bot = rho[:,Ly//2:,:]
+    #     # 1. 第一個系統：往右平移 (使用正號)
+    #     rho_left = np.roll(rho_top, 20, axis=1)
+
+    #     # 2. 第二個系統：往左平移 (使用負號)
+    #     rho_right = np.roll(rho_bot, -20, axis=1)
+
+    #     # 3. 上下合併成 (600, 1)
+    #     rho[:,:Ly//2,:] = rho_left
+    #     rho[:,Ly//2:,:] = rho_right
+
+    #     m_top = m[:,:Ly//2,:]
+    #     m_bot = m[:,Ly//2:,:]
+    #     # 1. 第一個系統：往右平移 (使用正號)
+    #     m_left = np.roll(m_top, 20, axis=1)
+
+    #     # 2. 第二個系統：往左平移 (使用負號)
+    #     m_right = np.roll(m_bot, -20, axis=1)
+
+    #     # 3. 上下合併成 (600, 1)
+    #     m[:,:Ly//2,:] = m_left
+    #     m[:,Ly//2:,:] = m_right
+
 else:
     if spatial_asymmetry == True:
         amp = 0.4
@@ -607,77 +673,76 @@ else:
         x_coords = np.arange(Lx)
         Y, X = np.meshgrid(y_coords, x_coords, indexing='ij')
 
-        # # randomly set the initial condition
-        # noise_amp = 0.0  # noise amplitude
-        # np.random.seed(42 if Lx == 1 else None)
-
-        # for j in range(1,Ncopy-1):
-        #     tt = float(j)/Ncopy
-        #     linear_rho = rho1*(1-tt) + tt*rho2
-        #     bump = noise_amp*np.random.normal(0, 1, size=(Ly,Lx))*np.sin(PI*tt)
-        #     rho[j,:,:] = linear_rho+bump
-        #     linear_m = m1*(1-tt) + tt*m2
-        #     bump = noise_amp*np.random.normal(0, 1, size=(Ly,Lx))*np.sin(PI*tt)
-        #     m[j,:,:] = linear_m+bump
-        from scipy.ndimage import shift
-
+        # randomly set the initial condition
         noise_amp = 0.0  # noise amplitude
         np.random.seed(42 if Lx == 1 else None)
 
-        # --- 1. 計算背景密度與分離波峰 ---
-        # 假設你的 2-bump 分佈在上下兩半，且背景密度約為平均值
-        rho_00 = np.mean(rho1)
-        delta_rho = rho1 - rho_00  # 只提取「波峰」的波動部分
+        for j in range(1,Ncopy-1):
+            tt = float(j)/Ncopy
+            linear_rho = rho1*(1-tt) + tt*rho2
+            bump = noise_amp*np.random.normal(0, 1, size=(Ly,Lx))*np.sin(PI*tt)
+            rho[j,:,:] = linear_rho+bump
+            linear_m = m1*(1-tt) + tt*m2
+            bump = noise_amp*np.random.normal(0, 1, size=(Ly,Lx))*np.sin(PI*tt)
+            m[j,:,:] = linear_m+bump
+        # from scipy.ndimage import shift
 
-        # 建立遮罩 (Mask) 將空間切成上下兩半 (假設波峰分別在 Ly/4 與 3Ly/4)
-        mask_top = np.zeros_like(rho1)
-        mask_top[:Ly//2, :] = 1.0
-        mask_bot = 1.0 - mask_top
+        # noise_amp = 0.0  # noise amplitude
+        # np.random.seed(42 if Lx == 1 else None)
 
-        delta_rho_top = delta_rho * mask_top
-        delta_rho_bot = delta_rho * mask_bot
+        # # --- 1. 計算背景密度與分離波峰 ---
+        # # 假設你的 2-bump 分佈在上下兩半，且背景密度約為平均值
+        # rho_00 = np.mean(rho1)
+        # delta_rho = rho1 - rho_00  # 只提取「波峰」的波動部分
 
-        m1_top = m1 * mask_top
-        m1_bot = m1 * mask_bot
+        # # 建立遮罩 (Mask) 將空間切成上下兩半 (假設波峰分別在 Ly/4 與 3Ly/4)
+        # mask_top = np.zeros_like(rho1)
+        # mask_top[:Ly//2, :] = 1.0
+        # mask_bot = 1.0 - mask_top
 
-        # 決定最大平移距離：如果波峰在 Y=100 和 Y=300，要在 Y=200 合併，各需移動 Ly/4
-        max_shift = Ly / 4.0 
+        # delta_rho_top = delta_rho * mask_top
+        # delta_rho_bot = delta_rho * mask_bot
 
-        # --- 2. 構造平移合併的初始路徑 ---
-        for j in range(1, Ncopy-1):
-            tt = float(j) / Ncopy
+        # m1_top = m1 * mask_top
+        # m1_bot = m1 * mask_bot
+
+        # # 決定最大平移距離：如果波峰在 Y=100 和 Y=300，要在 Y=200 合併，各需移動 Ly/4
+        # max_shift = Ly / 4.0 
+
+        # # --- 2. 構造平移合併的初始路徑 ---
+        # for j in range(1, Ncopy-1):
+        #     tt = float(j) / Ncopy
             
-            # 計算當下這一步該平移多少像素
-            current_shift = max_shift * tt
+        #     # 計算當下這一步該平移多少像素
+        #     current_shift = max_shift * tt
             
-            # 利用 ndimage.shift 進行空間平移 (shift 參數為 [Y方向, X方向])
-            # 上半部波峰往下 (+Y) 移，下半部波峰往上 (-Y) 移
-            shifted_rho_top = shift(delta_rho_top, shift=(-current_shift, 0), mode='wrap')
-            shifted_rho_bot = shift(delta_rho_bot, shift=(+current_shift, 0), mode='wrap')
-            # shifted_rho_top = shift(delta_rho_top, shift=(current_shift, 0), mode='wrap')
-            # shifted_rho_bot = shift(delta_rho_bot, shift=(-current_shift, 0), mode='wrap')
+        #     # 利用 ndimage.shift 進行空間平移 (shift 參數為 [Y方向, X方向])
+        #     # 上半部波峰往下 (+Y) 移，下半部波峰往上 (-Y) 移
+        #     # shifted_rho_top = shift(delta_rho_top, shift=(-current_shift, 0), mode='wrap')
+        #     # shifted_rho_bot = shift(delta_rho_bot, shift=(+current_shift, 0), mode='wrap')
+        #     shifted_rho_top = shift(delta_rho_top, shift=(current_shift, 0), mode='wrap')
+        #     shifted_rho_bot = shift(delta_rho_bot, shift=(-current_shift, 0), mode='wrap')
             
-            # 組合出「平移合併中」的密度分佈
-            rho_merged = rho_00 + shifted_rho_top + shifted_rho_bot
+        #     # 組合出「平移合併中」的密度分佈
+        #     rho_merged = rho_00 + shifted_rho_top + shifted_rho_bot
             
-            # 關鍵：將「平移構造的狀態」與「真實的終點 rho2」進行線性混合
-            # 這樣既能保持波峰靠近的拓樸特徵，又能確保最終完美抵達 rho2
-            linear_rho = (1 - tt) * rho_merged + tt * rho2
+        #     # 關鍵：將「平移構造的狀態」與「真實的終點 rho2」進行線性混合
+        #     # 這樣既能保持波峰靠近的拓樸特徵，又能確保最終完美抵達 rho2
+        #     linear_rho = (1 - tt) * rho_merged + tt * rho2
             
-            bump = noise_amp * np.random.normal(0, 1, size=(Ly, Lx)) * np.sin(np.pi * tt)
-            rho[j, :, :] = linear_rho + bump
+        #     bump = noise_amp * np.random.normal(0, 1, size=(Ly, Lx)) * np.sin(np.pi * tt)
+        #     rho[j, :, :] = linear_rho + bump
             
-            # --- 同樣對動量場 m 做平移處理 ---
-            shifted_m_top = shift(m1_top, shift=(-current_shift, 0), mode='wrap')
-            shifted_m_bot = shift(m1_bot, shift=(+current_shift, 0), mode='wrap')
-            # shifted_m_top = shift(m1_top, shift=(current_shift, 0), mode='wrap')
-            # shifted_m_bot = shift(m1_bot, shift=(-current_shift, 0), mode='wrap')
-            m_merged = shifted_m_top + shifted_m_bot
+        #     # --- 同樣對動量場 m 做平移處理 ---
+        #     # shifted_m_top = shift(m1_top, shift=(-current_shift, 0), mode='wrap')
+        #     # shifted_m_bot = shift(m1_bot, shift=(+current_shift, 0), mode='wrap')
+        #     shifted_m_top = shift(m1_top, shift=(current_shift, 0), mode='wrap')
+        #     shifted_m_bot = shift(m1_bot, shift=(-current_shift, 0), mode='wrap')
+        #     m_merged = shifted_m_top + shifted_m_bot
             
-            linear_m = (1 - tt) * m_merged + tt * m2
-            bump_m = noise_amp * np.random.normal(0, 1, size=(Ly, Lx)) * np.sin(np.pi * tt)
-            m[j, :, :] = linear_m + bump_m
-        
+        #     linear_m = (1 - tt) * m_merged + tt * m2
+        #     bump_m = noise_amp * np.random.normal(0, 1, size=(Ly, Lx)) * np.sin(np.pi * tt)
+        #     m[j, :, :] = linear_m + bump_m
 U_rho = rho + p_rho
 U_m = m + p_m	
 V_rho = rho - p_rho
@@ -712,7 +777,7 @@ V_rho_new_flat = np.zeros((Ncopy, Ly*Lx), dtype=complex)
 V_m_new_flat = np.zeros((Ncopy, Ly*Lx), dtype=complex)
 L_log = []
 code_start_note('active_modelB_1_5D_updated.py')
-send_telegram(f"conditions: Ly,Lx,Ncopy = {Ly,Lx,Ncopy}, h = {h}, rho_0 = {rho_0}, Pe = {Pe}, dtau = {dtau}, Tmax = {Tmax}")
+send_telegram(f"conditions: Ly,Lx,Ncopy = {Ly,Lx,Ncopy}, h = {h}, rho_0 = {rho_0}, Pe = {Pe}, dtau = {dtau}, Tmax = {Tmax}",config["bot_id"])
 import datetime
 max_diff_rho_min = float('inf')
 max_diff_rho_min_step = 0
@@ -789,6 +854,10 @@ with open(f"KHcheckpoints/instanton_Pe{int(Pe)}_{rho_0}_{direction}/Ly{Ly}_N{Nco
         p_m[0] = 0.0 + 0j
         p_rho[Ncopy-1] = 0.0 + 0j
         p_m[Ncopy-1] = 0.0 + 0j
+        # p_rho[0] = p_rho[1]
+        # p_m[0] = p_m[1]
+        # p_rho[Ncopy-1] = p_rho[Ncopy-2]
+        # p_m[Ncopy-1] = p_m[Ncopy-2]
         U_rho[:] = rho + p_rho
         U_m[:] = m + p_m
         V_rho[:] = rho - p_rho
@@ -847,6 +916,10 @@ with open(f"KHcheckpoints/instanton_Pe{int(Pe)}_{rho_0}_{direction}/Ly{Ly}_N{Nco
         p_m[0] = 0.0 + 0j
         p_rho[Ncopy-1] = 0.0 + 0j
         p_m[Ncopy-1] = 0.0 + 0j
+        # p_rho[0] = p_rho[1]
+        # p_m[0] = p_m[1]
+        # p_rho[Ncopy-1] = p_rho[Ncopy-2]
+        # p_m[Ncopy-1] = p_m[Ncopy-2]
         U_rho[:] = rho + p_rho
         U_m[:] = m + p_m
         V_rho[:] = rho - p_rho
@@ -881,7 +954,7 @@ with open(f"KHcheckpoints/instanton_Pe{int(Pe)}_{rho_0}_{direction}/Ly{Ly}_N{Nco
                 np.savez_compressed(f'KHcheckpoints/instanton_Pe{int(Pe)}_{rho_0}_{direction}/Ly{Ly}_N{Ncopy}_Tmax{Tmax}_h{h}.npz', rho=rho, m=m, p_rho=p_rho, p_m=p_m, iteration=i, Lx=Lx, Ly=Ly, h=h, Ncopy=Ncopy, Tmax=Tmax, Pe=Pe, dtau=dtau, iterations=i, plotStep=plotStep)
                 f.write(f"\n✨ 恭喜！系統在第 {i} 步已完美收斂抵達 Instanton 鞍點！")
                 f.write(f"最大數值誤差 dRho: {max_diff_rho:.2e} | 最大數值誤差 dM: {max_diff_m:.2e} | 物理守恆 H 標準差: {delta_H:.2e}")
-                send_telegram(f"✨ 恭喜！系統在第 {i} 步已完美收斂抵達 Instanton 鞍點！\n最大數值誤差 dRho: {max_diff_rho:.2e} | 最大數值誤差 dM: {max_diff_m:.2e} | 物理守恆 H 標準差: {delta_H:.2e}")
+                send_telegram(f"✨ 恭喜！系統在第 {i} 步已完美收斂抵達 Instanton 鞍點！\n最大數值誤差 dRho: {max_diff_rho:.2e} | 最大數值誤差 dM: {max_diff_m:.2e} | 物理守恆 H 標準差: {delta_H:.2e}",config["bot_id"])
                 code_finish_note('active_modelB_1_5D_updated.py')
                 break
                 
@@ -890,13 +963,12 @@ with open(f"KHcheckpoints/instanton_Pe{int(Pe)}_{rho_0}_{direction}/Ly{Ly}_N{Nco
             L_log.append(Lag)
             if len(L_log) > 50:  # 只要保留最近 50 個點就夠偵測了
                 L_log.pop(0)     # 刪除最舊的一個
-            if i % 100 == 0 and i > 400:
+            if i % 100 == 0 and i > 2000:
                 if count_sign_flips(L_log, window=20):
                     f.write(f"⚠️ 警告: 偵測到第 {i} 步 Lagrangian 出現高頻震盪!\n")
-                    f.write("建議: 降低 dtau 或檢查 N_x 解析度。\n")
-                    send_telegram(f"⚠️ 警告: 偵測到第 {i} 步 Lagrangian 出現高頻震盪!\n建議: 降低 dtau 或檢查 N_x 解析度。")
-                    code_finish_note('active_modelB_1_5D_updated.py')
-                    break
+                    send_telegram(f"⚠️ 警告: 偵測到第 {i} 步 Lagrangian 出現高頻震盪!",config["bot_id"])
+                    # code_finish_note('active_modelB_1_5D_updated.py')
+                    # break
             # if delta_H become stable for 300 steps, break
             if max_diff_rho < max_diff_rho_min:
                 max_diff_rho_min = max_diff_rho
@@ -918,6 +990,16 @@ with open(f"KHcheckpoints/instanton_Pe{int(Pe)}_{rho_0}_{direction}/Ly{Ly}_N{Nco
                 delta_H = max(H_path[2:-10]) - min(H_path[2:-10])
                 f.write(f"max_diff_rho, delta_H: {max_diff_rho}, {delta_H}\n")
                 print(f"max_diff_rho, delta_H: {max_diff_rho}, {delta_H}")
+                if max_diff_rho < 5e-7:
+                    send_telegram(f"⚠️ 警告: max_diff_rho 已小於 5e-7 at step {i}",config["bot_id"])
+                elif max_diff_rho < 1e-6 and max_diff_rho >= 5e-7:
+                    send_telegram(f"⚠️ 警告: max_diff_rho 已小於 1e-6 at step {i}",config["bot_id"])
+                elif max_diff_rho < 2e-6 and max_diff_rho >= 1e-6:
+                    send_telegram(f"⚠️ 警告: max_diff_rho 已小於 2e-6 at step {i}",config["bot_id"])
+                elif max_diff_rho < 3e-6 and max_diff_rho >= 2e-6:
+                    send_telegram(f"⚠️ 警告: max_diff_rho 已小於 3e-6 at step {i}",config["bot_id"])
+                elif max_diff_rho < 4e-6 and max_diff_rho >= 3e-6:
+                    send_telegram(f"⚠️ 警告: max_diff_rho 已小於 4e-6 at step {i}",config["bot_id"])
             # Flatten space to (Ncopy, Ly*Lx) for Lagrangian/Hamiltonian and plots
             rho_1d = rho.reshape(Ncopy, -1)
             m_1d = m.reshape(Ncopy, -1)
@@ -1055,5 +1137,5 @@ with open(f"KHcheckpoints/instanton_Pe{int(Pe)}_{rho_0}_{direction}/Ly{Ly}_N{Nco
             plt.close()
         i += 1
     f.write(f"finished at {datetime.datetime.now()}\n")
-send_telegram("Maximum iteration reached!")
+send_telegram("Maximum iteration reached!",config["bot_id"])
 code_finish_note('active_modelB_1_5D_updated.py')

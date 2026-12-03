@@ -4,6 +4,8 @@ import math
 import cmath
 import time
 import os
+import json
+import sys
 
 import numpy as np
 
@@ -43,19 +45,6 @@ def normL2Big(h, array): #norm L2, spacing h for integration
 ##############################
 """ DEFINE FUNCTIONS """
 ###############################
-# def calculate_free_energy_path(rho_path, h, D):
-#     """
-#     計算整條路徑上每一個時間點的自由能
-#     rho_path: (Ncopy, Ly, Lx) 陣列
-#     """
-#     N_steps = rho_path.shape[0]
-#     F_history = np.zeros(N_steps)
-
-#     for t in range(N_steps):
-#         current_rho = rho_path[t].real
-#         F_history[t] = calculate_free_energy(current_rho, h, D)
-
-#     return F_history
 def calculate_free_energy_path(rho, h, D):
     """
     計算整條路徑上每一個時間點 (Ncopy) 的 Model B 總自由能
@@ -180,46 +169,56 @@ def Lagrangian(h, ds, rho, theta): #return an array of size Ncopy, axis=1 sums t
     return L
 
 
-
 ################################
 """ Start MAM """
-##############################
+################################
+# 支援命令列指定設定檔：python script.py my_config.json（沒給就預設讀 config.json）
+config_path = sys.argv[1] if len(sys.argv) > 1 else "config.json"
+with open(config_path, "r", encoding="utf-8") as f:
+    cfg = json.load(f)
 
-Lx = 1
-Ly = 60
-h  = 0.5
-Ncopy =400
-Tmax = 500.
-w = 40 # width of the interface
-d = 20 # distance from the center of the initial state to the center of the final state
+# --- 網格與時間參數 ---
+Lx         = int(cfg["Lx"])
+Ly         = int(cfg["Ly"])
+h          = float(cfg["h"])
+Ncopy      = int(cfg["Ncopy"])
+Tmax       = float(cfg["Tmax"])
+w          = int(cfg["w"])
+d          = int(cfg["d"])
 
-s = np.linspace(0,Tmax,Ncopy)
-ds  = s[1]-s[0]
-dnu = s[1]-s[0]
-aa = 1.   #noise amplitude
-extract_ratio = 1.0
+# --- 物理參數 ---
+aa         = float(cfg["aa"])
+D          = float(cfg["D"])
+lam        = float(cfg["lam"])
+rho0       = float(cfg["rho0"])
+solRho     = np.array(cfg.get("solRho", [-1.0, 0.0, 1.0]), dtype=float)
+upward     = bool(cfg["upward"])
 
+# --- 演算法與迭代參數 ---
+dtau       = float(cfg["dtau"])
+gamma      = float(cfg["gamma"])
+iterations = int(cfg["iterations"])
+plotStep   = int(cfg["plotStep"])
+dt_relax   = float(cfg.get("dt_relax", 0.001))
+relax_steps = int(cfg.get("relax_steps", 20000))
 
-upward = True # choose if path from -1 to +1 (upward), or the opposite
-previous_data = False
-pad_ratio = 0.0
-D     = 1
-lam = 0
+# --- 初始條件與檔案路徑 ---
+previous_data = bool(cfg["previous_data"])
+extract_ratio = float(cfg["extract_ratio"])
+pad_ratio     = float(cfg["pad_ratio"])
+resume_file   = cfg.get("resume_file", "")
+initial_guess = cfg.get("initial_guess", "")
+relaxed_file  = cfg.get("relaxed_file", "")
 
-solRho = np.array([-1.0, 0.0, 1.0]) # rho-, rhos, rho+ 
+# --- 衍生變數 ---
+s = np.linspace(0, Tmax, Ncopy)
+ds = s[1] - s[0]
+dnu = ds
+r = dtau / dnu
 
-dtau = 0.1 
-
-iterations = 80000
-plotStep   = 500
-
-r = dtau/dnu
-resume_file = "checkpoints/modelB/L60_N400_Tmax500.0_h0.5.npz"
-initial_guess = 'checkpoints/modelB/checkpoint_b_16.npz'
-relaxed_file = 'checkpoints/modelB/relaxed1_8.npz'
-print('conditions: Ly,Lx,Ncopy =', Ly,Lx,Ncopy, 'h =', h, 'D =', D, 'dtau =', dtau, 'iterations =', iterations, 'Tmax =', Tmax)
+print(f"Loaded config: {config_path}")
+print(f"conditions: Ly,Lx,Ncopy = {Ly},{Lx},{Ncopy}, h = {h}, D = {D}, lam = {lam}, dtau = {dtau}, iterations = {iterations}, Tmax = {Tmax}")
 # === IMEX 穩定化（對應 modified 的 k4、gamma）===
-gamma = 2.0   # 與 modified 相同，壓制高頻
 # 2D Fourier 波數（與 fft2(..., axes=(1,2)) 對應）
 kx = 2 * PI * sp_fft.fftfreq(Lx, d=h)
 ky = 2 * PI * sp_fft.fftfreq(Ly, d=h)
@@ -298,7 +297,6 @@ reaction_U = np.zeros((Ncopy,Ly,Lx), dtype=complex)
 reaction_V = np.zeros((Ncopy,Ly,Lx), dtype=complex)
 
 
-rho0=0.65
 if(upward==True):
     rho_bg = solRho[0]    # 背景濃度 (兩邊)
     rho_bump = solRho[2]  # 突起濃度 (中間)
@@ -354,8 +352,6 @@ print("mass of rho2", np.sum(rho2))
 # 目的：讓銳利的初始猜測自然擴散成真實的物理穩態
 # ==========================================
 print("Relaxing Initial and Final states to exact Model B equilibria...")
-dt_relax = 0.001  # 對於你設定的 h=0.3, D=0.002，這個步長非常安全
-relax_steps = 20000
 
 if os.path.exists(relaxed_file):
     data = np.load(relaxed_file)
@@ -409,10 +405,10 @@ else:
 
     # 取代原本的呼叫方式：
     print("--- 放鬆起點 rho1 ---")
-    rho1 = relax_model_b_smart(rho1,max_steps=2000000)
+    rho1 = relax_model_b_smart(rho1,max_steps=20000000)
     print("--- 放鬆終點 rho2 ---")
-    rho2 = relax_model_b_smart(rho2,max_steps=2000000)
-    np.savez('checkpoints/relaxed.npz', rho1=rho1, rho2=rho2)
+    rho2 = relax_model_b_smart(rho2,max_steps=20000000)
+    np.savez(relaxed_file, rho1=rho1, rho2=rho2)
 
     # ==========================================
     # [新增] 視覺化：畫出平滑後的初始與終點狀態
@@ -462,6 +458,7 @@ reaction_V_Fourier = np.zeros((Ncopy,Ly,Lx), dtype=complex)
 ######  INITIAL CONDITIONS 
 if previous_data == True:
     if os.path.exists(initial_guess):
+        print('initial_guess found')
         data = np.load(initial_guess)
         rho_old = data['rho']
         theta_old = data['theta']
@@ -528,6 +525,7 @@ else:
         rho[j,:,:] = linear + bump
 
 if os.path.exists(resume_file):
+    print('resume file found')
     data = np.load(resume_file)
     rho = data['rho']
     theta = data['theta']
@@ -553,7 +551,8 @@ V = rho - theta
 start_time = time.time()
 print("start_iter", start_iter)
 print("iterations", iterations)
-for i in range(start_iter, iterations+1):
+i = start_iter
+while i >= 0:
 
     # ================= UPDATE U =================
     # 1. 完整 reaction（含空間擴散 D*Lap）
@@ -753,7 +752,8 @@ for i in range(start_iter, iterations+1):
         F_path = calculate_free_energy_path(rho, h, D)*aa*2
         dF_dt = np.diff(F_path) / dnu
         dF_dt = np.append(dF_dt, 0)
-        ax3.plot(np.linspace(0,1,Ncopy), np.maximum(dF_dt, 0), label=r'$2*\max(\dot{F}, 0)$', color='red', linestyle=':', linewidth=5)
+        if lam == 0:
+            ax3.plot(np.linspace(0,1,Ncopy), np.maximum(dF_dt, 0), label=r'$2*\max(\dot{F}, 0)$', color='red', linestyle=':', linewidth=5)
         ax3.plot(np.linspace(0,1,Ncopy), Lag*h*aa, label=r'$L(\rho,\dot\rho)$', color='black'  ) 
         ax3.plot(np.linspace(0,1,Ncopy), Hamiltonian(h,rho_1d, theta_1d).real*h*aa, label=r'$H(\rho,\theta)$', color='brown' , linestyle='-.') 
         plt.legend(loc='best', fontsize=14)
@@ -773,7 +773,8 @@ for i in range(start_iter, iterations+1):
             print(f"Time taken: {time.time() - start_time} seconds", "iteration", i)
         plt.clf()
         plt.close()
-        np.savez_compressed(f'checkpoints/modelB/L{Ly}_N{Ncopy}_Tmax{Tmax}_h{h}.npz', rho=rho, theta=theta, iteration=i, Lx=Lx, Ly=Ly, h=h, Ncopy=Ncopy, Tmax=Tmax, aa=aa, D=D, dtau=dtau, upward=upward, iterations=i, plotStep=plotStep)
+        np.savez_compressed(f'checkpoints/L{Ly}_N{Ncopy}_Tmax{Tmax}_h{h}_lam{lam}.npz', rho=rho, theta=theta, iteration=i, Lx=Lx, Ly=Ly, h=h, Ncopy=Ncopy, Tmax=Tmax, aa=aa, D=D, dtau=dtau, lam = lam, upward=upward, iterations=i, plotStep=plotStep)
+    i += 1
 
 
 
