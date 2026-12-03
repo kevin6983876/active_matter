@@ -1,0 +1,67 @@
+staring at 2026-05-15 09:44:24.642704
+config file name: KHcheckpoints/KH_input/test3.json
+Ly = 600, Lx = 1, N_t = 200, h = 0.05, Pe = 6.0, dtau = 0.1, Tmax = 50.0
+Time taken: 2.0203707218170166 seconds, iteration 0
+--------------------------------
+H_std is too large, breaking at step 2. (Min value 0.000000 occurred at step 1)
+finished at 2026-05-15 09:44:27.408488
+staring at 2026-05-15 09:45:31.251144
+config file name: KHcheckpoints/KH_input/test3.json
+Ly = 600, Lx = 1, N_t = 200, h = 0.05, Pe = 6.0, dtau = 0.1, Tmax = 50.0
+Time taken: 2.020106792449951 seconds, iteration 0
+--------------------------------
+max_diff_rho, H_std: 0.0006182681419254488, 0.011591722205334758
+Lag max, min: 0.02096019255976976, 0.0
+actionS: 0.0884949348936428
+Time taken: 40.07495927810669 seconds, iteration 100
+--------------------------------
+max_diff_rho, H_std: 0.0003463077004050019, 0.009354344934355675
+Lag max, min: 0.015811858687193633, 0.0
+actionS: 0.0694217084714736
+Time taken: 77.91047310829163 seconds, iteration 200
+--------------------------------
+max_diff_rho, H_std: 0.00016783762664440705, 0.009326823723968779
+Lag max, min: 0.012646155291869108, 0.0
+actionS: 0.06635111617114317
+Time taken: 113.54039788246155 seconds, iteration 300
+--------------------------------
+max_diff_rho, H_std: 0.00011555732363965898, 0.009303667002083377
+Lag max, min: 0.01101698441075413, 0.0
+actionS: 0.06564309849164664
+Time taken: 149.79202127456665 seconds, iteration 400
+--------------------------------
+max_diff_rho, H_std: 0.00010763365355614951, 0.00936106563899137
+Lag max, min: 0.010112150863119479, 0.0
+actionS: 0.0652603186208621
+Time taken: 186.26719880104065 seconds, iteration 500
+--------------------------------
+max_diff_rho, H_std: 0.00010105711403896045, 0.009335348790033157
+Lag max, min: 0.009571810903299498, 0.0
+actionS: 0.06496270465785067
+Time taken: 223.1154339313507 seconds, iteration 600
+--------------------------------
+max_diff_rho, H_std: 9.581059924890223e-05, 0.009243494564666275
+Lag max, min: 0.009216535545157537, 0.0
+actionS: 0.06469817358882834
+Time taken: 257.1737365722656 seconds, iteration 700
+--------------------------------
+max_diff_rho, H_std: 9.158499307726498e-05, 0.009109277700140951
+Lag max, min: 0.00895972838416892, 0.0
+actionS: 0.06445148599629218
+Time taken: 293.0065231323242 seconds, iteration 800
+--------------------------------
+max_diff_rho, H_std: 8.795521357396474e-05, 0.0089496529663878
+Lag max, min: 0.008757830686432195, 0.0
+actionS: 0.06421750775332971
+Time taken: 328.650753736496 seconds, iteration 900
+--------------------------------
+max_diff_rho, H_std: 8.478065434347481e-05, 0.008775837046557105
+Lag max, min: 0.008587828592292426, 0.0
+actionS: 0.06399422251451962
+Time taken: 367.69551396369934 seconds, iteration 1000
+--------------------------------
+max_diff_rho, H_std: 8.195696134272179e-05, 0.008594878348934229
+Lag max, min: 0.008437143075688927, 0.0
+actionS: 0.0637806385612741
+Time taken: 418.347868680954 seconds, iteration 1100
+--------------------------------

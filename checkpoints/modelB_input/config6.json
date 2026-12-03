@@ -1,0 +1,32 @@
+{
+  "Lx": 1,
+  "Ly": 260,
+  "h": 0.5,
+  "Ncopy": 450,
+  "Tmax": 7000.0,
+  "w": 40,
+  "d": 20,
+
+  "aa": 1.0,
+  "D": 1.0,
+  "lam": 1.0,
+  "rho0": 0.8,
+  "solRho": [-1.0, 0.0, 1.0],
+  "upward": true,
+
+  "dtau": 0.1,
+  "gamma": 2,
+  "iterations": 80000,
+  "plotStep": 1000,
+
+  "dt_relax": 0.001,
+  "relax_steps": 20000,
+
+  "previous_data": true,
+  "extract_ratio": 1.0,
+  "pad_ratio": 0.0,
+
+  "resume_file": "checkpoints/modelB/lam2/L140_N400_Tmax2500.0_h0.51.npz",
+  "initial_guess": "checkpoints/L260_N450_Tmax5000.0_h0.5_lam1.0.npz",
+  "relaxed_file": "checkpoints/modelB/relaxed_lam1/relaxed_lam1_ell130_rho0.8.npz"
+}

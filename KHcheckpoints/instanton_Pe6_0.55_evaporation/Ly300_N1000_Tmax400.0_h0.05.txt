@@ -1,0 +1,35 @@
+staring at 2026-05-18 12:39:01.873201
+config file name: KHcheckpoints/KH_input/test2.json
+Ly = 300, Lx = 1, N_t = 1000, h = 0.05, Pe = 6.0, dtau = 0.1, Tmax = 400.0
+Time taken: 3.1946310997009277 seconds, iteration 0
+--------------------------------
+staring at 2026-05-18 12:39:26.995662
+config file name: KHcheckpoints/KH_input/test2.json
+Ly = 300, Lx = 1, N_t = 1000, h = 0.05, Pe = 6.0, dtau = 0.1, Tmax = 400.0
+Time taken: 3.2037851810455322 seconds, iteration 0
+--------------------------------
+max_diff_rho, H_std: 3.30769416342358e-05, 0.00031556765977049014
+Lag max, min: 0.01228870137310156, 0.0
+actionS: 0.11711802103853908
+Time taken: 80.11706137657166 seconds, iteration 100
+--------------------------------
+max_diff_rho, H_std: 1.8093642147332112e-05, 0.00024850380425892467
+Lag max, min: 0.012202602259814805, 0.0
+actionS: 0.11706282451355846
+Time taken: 155.99943947792053 seconds, iteration 200
+--------------------------------
+max_diff_rho, H_std: 1.212325272825776e-05, 0.00016713454350102515
+Lag max, min: 0.012219165255790887, 0.0
+actionS: 0.11703422433735176
+Time taken: 230.62699007987976 seconds, iteration 300
+--------------------------------
+max_diff_rho, H_std: 1.0132139472318613e-05, 0.00011774808520339469
+Lag max, min: 0.012231867924632562, -1.8718922080233573e-13
+actionS: 0.11701706314667389
+Time taken: 302.15569710731506 seconds, iteration 400
+--------------------------------
+max_diff_rho, H_std: 8.665729299695002e-06, 9.43095727257198e-05
+Lag max, min: 0.012232597059315526, -1.9850513938571154e-13
+actionS: 0.11700592360743406
+Time taken: 376.71421933174133 seconds, iteration 500
+--------------------------------

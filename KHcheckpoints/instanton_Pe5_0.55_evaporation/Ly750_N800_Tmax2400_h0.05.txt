@@ -1,0 +1,5 @@
+staring at 2026-08-20 10:38:03.819192
+config file name: KHcheckpoints/KH_input/test4.json
+Ly = 750, Lx = 1, N_t = 800, h = 0.05, Pe = 5.0, dtau = 0.5, Tmax = 2400
+Time taken: 5.570598125457764 seconds, iteration 0
+--------------------------------

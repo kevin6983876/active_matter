@@ -1,0 +1,12 @@
+staring at 2026-11-11 06:24:13.641432
+config file name: KHcheckpoints/KH_input/test2.json
+Ly = 200, Lx = 1, N_t = 100, h = 0.1, Pe = 6.0, dtau = 0.5, Tmax = 400
+Time taken: 1.9576618671417236 seconds, iteration 0
+--------------------------------
+max_diff_rho, delta_H: 3.117118675399766e-07, 6.186059184410484e-10
+Lag max, min: 8.800285902806534e-10, -5.422621487390831e-11
+actionS: 5.149968382960454e-09
+Time taken: 12.28542685508728 seconds, iteration 100
+--------------------------------
+
+✨ 恭喜！系統在第 189 步已完美收斂抵達 Instanton 鞍點！最大數值誤差 dRho: 6.75e-09 | 最大數值誤差 dM: 7.60e-10 | 物理守恆 H 標準差: 2.60e-09finished at 2026-11-11 06:24:33.660828

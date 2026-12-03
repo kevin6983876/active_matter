@@ -1,0 +1,10 @@
+staring at 2026-07-27 14:47:51.388504
+config file name: KHcheckpoints/KH_input/test1.json
+Ly = 300, Lx = 1, N_t = 990, h = 0.05, Pe = 6.0, dtau = 0.5, Tmax = 400
+Time taken: 3.5948119163513184 seconds, iteration 0
+--------------------------------
+max_diff_rho, delta_H: 6.369007856443787e-06, 3.844287093734272e-05
+Lag max, min: 0.012239836192018691, -7.822977946051654e-08
+actionS: 0.11693361707132076
+Time taken: 85.4475257396698 seconds, iteration 100
+--------------------------------

@@ -1,6 +1,4 @@
 # 忽略整個 checkpoints 資料夾
-checkpoints/
-KHcheckpoints/
 
 # 忽略所有 npz 數據檔
 *.npz
