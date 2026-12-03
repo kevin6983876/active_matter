@@ -27,6 +27,6 @@
   "pad_ratio": 0.0,
 
   "resume_file": "checkpoints/modelB/lam2/L140_N400_Tmax2500.0_h0.51.npz",
-  "initial_guess": "checkpoints/L260_N450_Tmax5000.0_h0.5_lam1.0.npz",
+  "initial_guess": "checkpoints/modelB/lam1/rho0.8/L260_N450_Tmax7000.0_h0.5_lam1.0.npz",
   "relaxed_file": "checkpoints/modelB/relaxed_lam1/relaxed_lam1_ell130_rho0.8.npz"
 }
